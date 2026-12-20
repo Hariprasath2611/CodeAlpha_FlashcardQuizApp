@@ -20,6 +20,16 @@ export interface FlashcardDeck {
   readonly updatedAt: string;
 }
 
+export interface CreateDeckInput {
+  readonly title: string;
+  readonly description?: string;
+}
+
+export interface UpdateDeckInput {
+  readonly title?: string;
+  readonly description?: string;
+}
+
 export interface CreateFlashcardInput {
   readonly deckId: string;
   readonly question: string;

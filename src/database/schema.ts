@@ -1,3 +1,5 @@
+export const ENABLE_FOREIGN_KEYS_SQL = 'PRAGMA foreign_keys = ON;';
+
 export const DATABASE_TABLES = {
   DECKS: 'decks',
   FLASHCARDS: 'flashcards',
