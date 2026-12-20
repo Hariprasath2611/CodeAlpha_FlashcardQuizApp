@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ScreenContainer, SurfaceCard } from '@/components';
+import { ScreenContainer, StatusBadge, SurfaceCard } from '@/components';
 import { Radius, Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks';
 
@@ -21,11 +21,7 @@ export function FlashcardsHomeScreen() {
   return (
     <ScreenContainer>
       <View style={styles.header}>
-        <View style={[styles.badge, { backgroundColor: colors.primarySoft }]}>
-          <Text style={[Typography.label, { color: colors.primarySoftText }]}>
-            FEATURE ENTRY POINT
-          </Text>
-        </View>
+        <StatusBadge label="Feature Entry Point" />
         <Text style={[Typography.title, { color: colors.text }]}>{moduleInfo.title}</Text>
         <Text style={[Typography.body, { color: colors.textSecondary }]}>
           This route anchors the flashcards feature. Domain types, service abstractions,
@@ -55,12 +51,6 @@ export function FlashcardsHomeScreen() {
 const styles = StyleSheet.create({
   header: {
     gap: Spacing.md,
-  },
-  badge: {
-    alignSelf: 'flex-start',
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
   },
   list: {
     gap: Spacing.md,

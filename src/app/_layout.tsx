@@ -3,8 +3,11 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 
+import { RouteErrorFallback } from '@/components';
 import { APP_CONFIG } from '@/constants';
 import { useTheme } from '@/hooks';
+
+export { RouteErrorFallback as ErrorBoundary };
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Ignore if splash screen was already hidden during fast refresh.
@@ -40,6 +43,12 @@ export default function RootLayout() {
           name="flashcards/index"
           options={{
             title: 'Flashcards',
+          }}
+        />
+        <Stack.Screen
+          name="+not-found"
+          options={{
+            title: 'Not Found',
           }}
         />
       </Stack>

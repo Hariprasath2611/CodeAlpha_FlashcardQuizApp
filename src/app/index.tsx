@@ -1,8 +1,8 @@
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { ScreenContainer, SurfaceCard } from '@/components';
-import { APP_CONFIG, Radius, Spacing, Typography } from '@/constants';
+import { PrimaryButton, ScreenContainer, StatusBadge, SurfaceCard } from '@/components';
+import { APP_CONFIG, Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks';
 import { ROUTES } from '@/navigation';
 
@@ -32,11 +32,7 @@ export default function HomeScreen() {
   return (
     <ScreenContainer edges={['top', 'left', 'right', 'bottom']} contentStyle={styles.container}>
       <View style={styles.hero}>
-        <View style={[styles.badge, { backgroundColor: colors.primarySoft }]}>
-          <Text style={[Typography.label, { color: colors.primarySoftText }]}>
-            {APP_CONFIG.subtitle.toUpperCase()}
-          </Text>
-        </View>
+        <StatusBadge label={APP_CONFIG.subtitle} />
 
         <Text style={[Typography.title, styles.title, { color: colors.text }]}>
           {APP_CONFIG.name}
@@ -77,19 +73,10 @@ export default function HomeScreen() {
 
       <View style={styles.footer}>
         <Link href={ROUTES.FLASHCARDS} asChild>
-          <Pressable
-            accessibilityRole="button"
+          <PrimaryButton
+            label="Open Flashcards Module"
             accessibilityLabel="Open Flashcards module"
-            style={({ pressed }) => [
-              styles.primaryButton,
-              {
-                backgroundColor: pressed ? colors.primaryPressed : colors.primary,
-              },
-            ]}>
-            <Text style={[Typography.bodyStrong, { color: colors.primaryText }]}>
-              Open Flashcards Module
-            </Text>
-          </Pressable>
+          />
         </Link>
 
         <Text style={[Typography.caption, styles.versionText, { color: colors.textMuted }]}>
@@ -109,12 +96,6 @@ const styles = StyleSheet.create({
     gap: Spacing.md,
     paddingTop: Spacing.xl,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    borderRadius: Radius.full,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-  },
   title: {
     marginTop: Spacing.xs,
   },
@@ -130,13 +111,6 @@ const styles = StyleSheet.create({
   footer: {
     gap: Spacing.md,
     paddingTop: Spacing.sm,
-  },
-  primaryButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 52,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.xl,
   },
   versionText: {
     textAlign: 'center',
