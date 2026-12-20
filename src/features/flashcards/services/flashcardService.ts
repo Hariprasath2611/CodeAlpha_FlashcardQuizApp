@@ -9,8 +9,75 @@ import type {
   FlashcardDeck,
   UpdateFlashcardInput,
 } from '@/types';
+import { isBlank, normalizeOptionalText, type ValidationIssue } from '@/utils';
 
 import type { FlashcardModuleInfo } from '../types';
+
+export class FlashcardValidationError extends Error {
+  readonly issues: readonly ValidationIssue[];
+
+  constructor(issues: readonly ValidationIssue[]) {
+    super(issues.map((issue) => `${issue.field}: ${issue.message}`).join('; '));
+    this.name = 'FlashcardValidationError';
+    this.issues = issues;
+  }
+}
+
+export function validateCreateFlashcardInput(
+  input: CreateFlashcardInput
+): CreateFlashcardInput {
+  const issues: ValidationIssue[] = [];
+
+  if (isBlank(input.deckId)) {
+    issues.push({ field: 'deckId', message: 'Deck ID is required.' });
+  }
+  if (isBlank(input.question)) {
+    issues.push({ field: 'question', message: 'Question cannot be empty.' });
+  }
+  if (isBlank(input.answer)) {
+    issues.push({ field: 'answer', message: 'Answer cannot be empty.' });
+  }
+
+  if (issues.length > 0) {
+    throw new FlashcardValidationError(issues);
+  }
+
+  return {
+    ...input,
+    deckId: input.deckId.trim(),
+    question: input.question.trim(),
+    answer: input.answer.trim(),
+    hint: normalizeOptionalText(input.hint),
+  };
+}
+
+export function validateUpdateFlashcardInput(
+  cardId: string,
+  input: UpdateFlashcardInput
+): UpdateFlashcardInput {
+  const issues: ValidationIssue[] = [];
+
+  if (isBlank(cardId)) {
+    issues.push({ field: 'cardId', message: 'Card ID is required.' });
+  }
+  if (input.question !== undefined && isBlank(input.question)) {
+    issues.push({ field: 'question', message: 'Question cannot be empty.' });
+  }
+  if (input.answer !== undefined && isBlank(input.answer)) {
+    issues.push({ field: 'answer', message: 'Answer cannot be empty.' });
+  }
+
+  if (issues.length > 0) {
+    throw new FlashcardValidationError(issues);
+  }
+
+  return {
+    ...input,
+    question: input.question?.trim(),
+    answer: input.answer?.trim(),
+    hint: normalizeOptionalText(input.hint),
+  };
+}
 
 export interface FlashcardService {
   getModuleInfo(): FlashcardModuleInfo;
@@ -52,31 +119,31 @@ export function createFlashcardService(repository?: FlashcardRepository): Flashc
     },
 
     getCardsByDeckId(deckId: string): Promise<readonly Flashcard[]> {
-      return requireRepository('getCardsByDeckId').getCardsByDeckId(deckId);
+      if (isBlank(deckId)) {
+        throw new FlashcardValidationError([
+          { field: 'deckId', message: 'Deck ID is required.' },
+        ]);
+      }
+      return requireRepository('getCardsByDeckId').getCardsByDeckId(deckId.trim());
     },
 
     createCard(input: CreateFlashcardInput): Promise<Flashcard> {
-      const normalizedInput: CreateFlashcardInput = {
-        ...input,
-        question: input.question.trim(),
-        answer: input.answer.trim(),
-        hint: input.hint?.trim() || undefined,
-      };
+      const normalizedInput = validateCreateFlashcardInput(input);
       return requireRepository('createCard').createCard(normalizedInput);
     },
 
     updateCard(cardId: string, input: UpdateFlashcardInput): Promise<Flashcard> {
-      const normalizedInput: UpdateFlashcardInput = {
-        ...input,
-        question: input.question?.trim(),
-        answer: input.answer?.trim(),
-        hint: input.hint?.trim() || undefined,
-      };
-      return requireRepository('updateCard').updateCard(cardId, normalizedInput);
+      const normalizedInput = validateUpdateFlashcardInput(cardId, input);
+      return requireRepository('updateCard').updateCard(cardId.trim(), normalizedInput);
     },
 
     deleteCard(cardId: string): Promise<void> {
-      return requireRepository('deleteCard').deleteCard(cardId);
+      if (isBlank(cardId)) {
+        throw new FlashcardValidationError([
+          { field: 'cardId', message: 'Card ID is required.' },
+        ]);
+      }
+      return requireRepository('deleteCard').deleteCard(cardId.trim());
     },
   };
 }

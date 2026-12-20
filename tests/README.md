@@ -1,5 +1,19 @@
 # Tests
 
-This directory is reserved for unit, service, and component tests added in subsequent milestones as flashcard CRUD, quiz logic, and SQLite repository implementations are introduced.
+Unit tests use Node.js's built-in test runner (`node:test` and `node:assert/strict`) with zero extra test dependencies.
 
-No test runner dependency is installed during Day 1 initialization to keep the project minimal and focused on architecture.
+## Running tests
+
+```bash
+npm test
+```
+
+## How TypeScript imports work
+
+`tests/register-ts.mjs` uses `node:module`'s `registerHooks` to resolve `@/*` path aliases and extensionless relative imports in `src/` directly under Node.js 24's built-in type stripping.
+
+## Current coverage (Day 1)
+
+- `tests/mappers.test.mjs` — SQLite row-to-domain mappers and difficulty validation.
+- `tests/migrations.test.mjs` — migration validation, `PRAGMA foreign_keys = ON`, and ascending migration execution.
+- `tests/flashcardService.test.mjs` — service module metadata, unconfigured database error handling, input validation, and repository delegation.

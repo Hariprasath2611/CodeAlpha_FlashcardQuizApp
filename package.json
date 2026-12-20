@@ -30,6 +30,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
+    "test": "node --import ./tests/register-ts.mjs --test tests/*.test.mjs",
     "lint": "expo lint"
   },
   "private": true
