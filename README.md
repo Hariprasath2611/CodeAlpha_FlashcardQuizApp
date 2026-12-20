@@ -1,56 +1,135 @@
-# Welcome to your Expo app 👋
+# Flashcard Quiz (`CodeAlpha_FlashcardQuizApp`)
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Day 1 project initialization and architecture foundation for the **Flashcard Quiz** mobile application, built as part of the CodeAlpha internship.
 
-## Get started
+## Tech Stack
 
-1. Install dependencies
+- **React Native** `0.88.2`
+- **Expo** `~58.1.4` (Expo Go development environment)
+- **Expo Router** `~58.1.1` (file-based navigation with typed routes)
+- **TypeScript** `~6.0.3` (`strict` mode enabled)
+- **React** `19.3.0`
 
-   ```bash
-   npm install
-   ```
+## Project Structure
 
-2. Start the app
+Expo SDK 58 uses `src/app/` as the Expo Router routes directory by default, keeping all source modules under `src/`:
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```text
+CodeAlpha_FlashcardQuizApp/
+├── assets/
+│   ├── expo.icon/
+│   └── images/
+├── src/
+│   ├── app/                        # Expo Router file-based routes
+│   │   ├── _layout.tsx             # Root Stack navigator and theme/status bar config
+│   │   ├── index.tsx               # Initial entry screen (Flashcard Quiz)
+│   │   └── flashcards/
+│   │       └── index.tsx           # Flashcards feature route
+│   ├── components/                 # Shared reusable UI components
+│   │   ├── ScreenContainer.tsx
+│   │   ├── SurfaceCard.tsx
+│   │   └── index.ts
+│   ├── constants/                  # App configuration and theme tokens
+│   │   ├── app.ts
+│   │   ├── theme.ts
+│   │   └── index.ts
+│   ├── database/                   # SQLite-ready schema, migrations, and repository contracts
+│   │   ├── repositories/
+│   │   │   ├── flashcardRepository.ts
+│   │   │   └── index.ts
+│   │   ├── database.ts
+│   │   ├── migrations.ts
+│   │   ├── schema.ts
+│   │   └── index.ts
+│   ├── features/
+│   │   └── flashcards/             # Feature-based flashcards module
+│   │       ├── components/
+│   │       │   └── FlashcardModuleStatus.tsx
+│   │       ├── screens/
+│   │       │   └── FlashcardsHomeScreen.tsx
+│   │       ├── services/
+│   │       │   └── flashcardService.ts
+│   │       ├── types.ts
+│   │       └── index.ts
+│   ├── hooks/                      # Shared hooks (color scheme, theme)
+│   │   ├── useColorScheme.ts
+│   │   ├── useColorScheme.web.ts
+│   │   ├── useTheme.ts
+│   │   └── index.ts
+│   ├── navigation/                 # Typed route constants
+│   │   ├── routes.ts
+│   │   └── index.ts
+│   ├── services/                   # Cross-feature service contracts (storage)
+│   │   ├── storage/
+│   │   │   └── index.ts
+│   │   └── index.ts
+│   ├── types/                      # Shared domain & database TypeScript types
+│   │   ├── database.ts
+│   │   ├── flashcard.ts
+│   │   └── index.ts
+│   └── utils/                      # Pure helper functions
+│       ├── date.ts
+│       ├── id.ts
+│       └── index.ts
+├── tests/                          # Reserved for unit & component tests
+├── app.json
+├── package.json
+├── tsconfig.json
+└── README.md
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Architecture Highlights
 
-### Other setup steps
+- **Strict TypeScript**: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns`, and `noFallthroughCasesInSwitch` are enabled in `tsconfig.json`.
+- **Separation of Concerns**:
+  - `src/app/` handles routing only.
+  - `src/features/flashcards/screens/` and `components/` render feature UI.
+  - `src/features/flashcards/services/` encapsulates business logic behind an injectable `FlashcardRepository` interface.
+  - `src/database/` defines SQLite-compatible table schemas (`decks`, `flashcards`), migrations, and repository contracts ready for `expo-sqlite`.
+- **Honest Day 1 Scope**: No placeholder buttons pretending to perform unfinished actions. The entry screen navigates directly to the working `/flashcards` feature route.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Commands
 
-## Learn more
+Install dependencies:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+npm install
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Start the Expo development server (for Expo Go on Android):
 
-## Join the community
+```bash
+npx expo start
+```
 
-Join our community of developers creating universal apps.
+Open directly on an Android emulator or connected device:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npm run android
+```
+
+Type-check the project:
+
+```bash
+npm run typecheck
+```
+
+Export an Android JavaScript bundle to verify bundling:
+
+```bash
+npx expo export --platform android
+```
+
+## Testing on a Physical Android Phone (Expo Go)
+
+1. Install **Expo Go** from the Google Play Store.
+2. Run `npx expo start` in this directory.
+3. Ensure your phone and development machine are on the same Wi-Fi network (or use `npx expo start --tunnel` if needed).
+4. Scan the QR code shown in the terminal using Expo Go.
+
+## Day 1 Status
+
+- Project initialized and configured with Expo SDK 58, Expo Router, and strict TypeScript.
+- Clean feature-based architecture and SQLite-ready data layer contracts created.
+- Entry screen (`Flashcard Quiz`) and `/flashcards` route implemented.
+- Full flashcard CRUD, quiz engine, and SQLite persistence will be built in subsequent days.

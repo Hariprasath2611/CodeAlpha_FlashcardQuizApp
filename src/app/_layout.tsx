@@ -1,18 +1,48 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { useEffect } from 'react';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+import { APP_CONFIG } from '@/constants';
+import { useTheme } from '@/hooks';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {
+  // Ignore if splash screen was already hidden during fast refresh.
+});
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+export default function RootLayout() {
+  const { colors, isDark } = useTheme();
+
+  useEffect(() => {
+    SplashScreen.hideAsync().catch(() => {
+      // Ignore if splash screen was already hidden.
+    });
+  }, []);
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.text,
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: colors.background },
+        }}>
+        <Stack.Screen
+          name="index"
+          options={{
+            title: APP_CONFIG.name,
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
+          name="flashcards/index"
+          options={{
+            title: 'Flashcards',
+          }}
+        />
+      </Stack>
+    </>
   );
 }

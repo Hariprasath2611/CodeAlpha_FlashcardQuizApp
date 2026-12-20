@@ -1,98 +1,144 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Link } from 'expo-router';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { ScreenContainer, SurfaceCard } from '@/components';
+import { APP_CONFIG, Radius, Spacing, Typography } from '@/constants';
+import { useTheme } from '@/hooks';
+import { ROUTES } from '@/navigation';
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
-  return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
+interface ArchitectureItem {
+  readonly layer: string;
+  readonly summary: string;
 }
 
+const ARCHITECTURE_ITEMS: readonly ArchitectureItem[] = [
+  {
+    layer: 'UI & Routing',
+    summary: 'Expo Router stack navigation with light and dark theme tokens.',
+  },
+  {
+    layer: 'Feature Logic',
+    summary: 'Dedicated flashcards module with typed service abstractions.',
+  },
+  {
+    layer: 'Data Layer',
+    summary: 'SQLite-ready schema, migrations, and repository interface.',
+  },
+];
+
 export default function HomeScreen() {
+  const { colors } = useTheme();
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+    <ScreenContainer edges={['top', 'left', 'right', 'bottom']} contentStyle={styles.container}>
+      <View style={styles.hero}>
+        <View style={[styles.badge, { backgroundColor: colors.primarySoft }]}>
+          <Text style={[Typography.label, { color: colors.primarySoftText }]}>
+            {APP_CONFIG.subtitle.toUpperCase()}
+          </Text>
+        </View>
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+        <Text style={[Typography.title, styles.title, { color: colors.text }]}>
+          {APP_CONFIG.name}
+        </Text>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+        <Text style={[Typography.body, styles.description, { color: colors.textSecondary }]}>
+          A structured mobile study app built for creating flashcard decks, reviewing
+          concepts through active recall, and tracking quiz progress.
+        </Text>
+      </View>
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <SurfaceCard>
+        <Text style={[Typography.subtitle, { color: colors.text }]}>
+          Foundation Overview
+        </Text>
+        <View style={styles.architectureList}>
+          {ARCHITECTURE_ITEMS.map((item, index) => (
+            <View
+              key={item.layer}
+              style={[
+                styles.architectureItem,
+                index > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: colors.border,
+                  paddingTop: Spacing.md,
+                },
+              ]}>
+              <Text style={[Typography.bodyStrong, { color: colors.text }]}>
+                {item.layer}
+              </Text>
+              <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+                {item.summary}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </SurfaceCard>
+
+      <View style={styles.footer}>
+        <Link href={ROUTES.FLASHCARDS} asChild>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open Flashcards module"
+            style={({ pressed }) => [
+              styles.primaryButton,
+              {
+                backgroundColor: pressed ? colors.primaryPressed : colors.primary,
+              },
+            ]}>
+            <Text style={[Typography.bodyStrong, { color: colors.primaryText }]}>
+              Open Flashcards Module
+            </Text>
+          </Pressable>
+        </Link>
+
+        <Text style={[Typography.caption, styles.versionText, { color: colors.textMuted }]}>
+          {APP_CONFIG.projectName} · v{APP_CONFIG.version}
+        </Text>
+      </View>
+    </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingTop: Spacing.xxl,
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  hero: {
+    gap: Spacing.md,
+    paddingTop: Spacing.xl,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  badge: {
+    alignSelf: 'flex-start',
+    borderRadius: Radius.full,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs,
   },
   title: {
+    marginTop: Spacing.xs,
+  },
+  description: {
+    maxWidth: 460,
+  },
+  architectureList: {
+    gap: Spacing.md,
+  },
+  architectureItem: {
+    gap: Spacing.xs,
+  },
+  footer: {
+    gap: Spacing.md,
+    paddingTop: Spacing.sm,
+  },
+  primaryButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 52,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.xl,
+  },
+  versionText: {
     textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
   },
 });
