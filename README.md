@@ -1,89 +1,107 @@
 # Flashcard Quiz (`CodeAlpha_FlashcardQuizApp`)
 
-Day 1 project initialization and architecture foundation for the **Flashcard Quiz** mobile application, built as part of the CodeAlpha internship.
+A React Native + Expo + TypeScript mobile study app built for the **CodeAlpha App Development Internship**.
+
+- **Day 1**: Project initialization, Expo Router navigation, strict TypeScript, feature-based architecture, error boundary, and unit test setup.
+- **Day 2**: Persistent SQLite storage (`expo-sqlite`), deck & flashcard repositories, validated CRUD services, full deck and flashcard CRUD screens, and real SQLite integration tests.
 
 ## Tech Stack
 
 - **React Native** `0.88.2`
 - **Expo** `~58.1.4` (Expo Go development environment)
-- **Expo Router** `~58.1.1` (file-based navigation with typed routes and React Compiler enabled)
+- **Expo SQLite** `~58.0.19` (`expo-sqlite`)
+- **Expo Router** `~58.1.1` (file-based navigation, typed routes, React Compiler enabled)
 - **TypeScript** `~6.0.3` (`strict`, `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns`, `noFallthroughCasesInSwitch`)
 - **React** `19.3.0`
-- **Tests**: Node.js built-in test runner (`node:test` and `node:assert/strict`) — zero extra test dependencies
+- **Tests**: Node.js built-in test runner (`node:test`, `node:assert/strict`) + `node:sqlite` (`DatabaseSync`) — zero extra test dependencies
 
 ## Project Structure
-
-Expo SDK 58 uses `src/app/` as the Expo Router routes directory by default, keeping all routes and source modules organized under `src/`:
 
 ```text
 CodeAlpha_FlashcardQuizApp/
 ├── assets/
-│   ├── expo.icon/
-│   └── images/
 ├── src/
-│   ├── app/                              # Expo Router file-based routes
-│   │   ├── _layout.tsx                   # Root Stack navigator, theme, StatusBar, ErrorBoundary
-│   │   ├── +not-found.tsx                # Unmatched route fallback (404)
-│   │   ├── index.tsx                     # Initial entry screen (Flashcard Quiz)
+│   ├── app/                                # Expo Router file-based routes
+│   │   ├── _layout.tsx                     # Root Stack navigator, theme, StatusBar, ErrorBoundary
+│   │   ├── +not-found.tsx                  # Unmatched route fallback (404)
+│   │   ├── index.tsx                       # Entry screen (Flashcard Quiz)
 │   │   └── flashcards/
-│   │       └── index.tsx                 # Flashcards feature route
-│   ├── components/                       # Shared reusable UI primitives
+│   │       ├── index.tsx                   # Decks list route
+│   │       └── [deckId].tsx                # Deck detail & flashcards route
+│   ├── components/                         # Shared reusable UI primitives
+│   │   ├── EmptyState.tsx
 │   │   ├── PrimaryButton.tsx
 │   │   ├── RouteErrorFallback.tsx
 │   │   ├── ScreenContainer.tsx
 │   │   ├── StatusBadge.tsx
 │   │   ├── SurfaceCard.tsx
+│   │   ├── TextField.tsx
 │   │   └── index.ts
-│   ├── constants/                        # App configuration and theme tokens
+│   ├── constants/
 │   │   ├── app.ts
 │   │   ├── theme.ts
 │   │   └── index.ts
-│   ├── database/                         # SQLite-ready schema, mappers, migrations, repositories
+│   ├── database/                           # SQLite layer (isolated from UI)
 │   │   ├── repositories/
 │   │   │   ├── deckRepository.ts
 │   │   │   ├── flashcardRepository.ts
+│   │   │   ├── sqliteDeckRepository.ts
+│   │   │   ├── sqliteFlashcardRepository.ts
 │   │   │   └── index.ts
-│   │   ├── database.ts
-│   │   ├── mappers.ts
-│   │   ├── migrations.ts
-│   │   ├── schema.ts
+│   │   ├── database.ts                     # Singleton initialization & retry handling
+│   │   ├── errors.ts                       # Typed database/entity errors
+│   │   ├── mappers.ts                      # Row-to-domain mappers & difficulty guard
+│   │   ├── migrations.ts                   # PRAGMA user_version transactional runner
+│   │   ├── schema.ts                       # SQLite table schemas, index, PRAGMAs
+│   │   ├── sqliteClient.ts                 # expo-sqlite adapter
 │   │   └── index.ts
 │   ├── features/
-│   │   └── flashcards/                   # Feature-based flashcards module
+│   │   └── flashcards/
 │   │       ├── components/
+│   │       │   ├── DeckCard.tsx
+│   │       │   ├── DeckFormModal.tsx
+│   │       │   ├── FlashcardFormModal.tsx
+│   │       │   ├── FlashcardItemCard.tsx
 │   │       │   └── FlashcardModuleStatus.tsx
 │   │       ├── screens/
+│   │       │   ├── DeckDetailScreen.tsx
 │   │       │   └── FlashcardsHomeScreen.tsx
 │   │       ├── services/
-│   │       │   └── flashcardService.ts
+│   │       │   ├── deckService.ts
+│   │       │   ├── errorMessages.ts
+│   │       │   ├── flashcardService.ts
+│   │       │   └── persistence.ts
 │   │       ├── types.ts
 │   │       └── index.ts
-│   ├── hooks/                            # Shared hooks (color scheme, theme)
+│   ├── hooks/
+│   │   ├── useAppDatabase.ts
 │   │   ├── useColorScheme.ts
 │   │   ├── useColorScheme.web.ts
 │   │   ├── useTheme.ts
 │   │   └── index.ts
-│   ├── navigation/                       # Typed route constants
+│   ├── navigation/
 │   │   ├── routes.ts
 │   │   └── index.ts
-│   ├── services/                         # Cross-feature service contracts (storage)
-│   │   ├── storage/
-│   │   │   └── index.ts
-│   │   └── index.ts
-│   ├── types/                            # Shared domain & database TypeScript types
+│   ├── services/
+│   │   └── storage/
+│   ├── types/
 │   │   ├── database.ts
 │   │   ├── flashcard.ts
 │   │   └── index.ts
-│   └── utils/                            # Pure helper and validation functions
+│   └── utils/
 │       ├── date.ts
 │       ├── id.ts
 │       ├── validation.ts
 │       └── index.ts
-├── tests/                                # Zero-dependency unit tests (Node.js test runner)
+├── tests/
+│   ├── helpers/
+│   │   └── nodeSqliteClient.mjs
+│   ├── deckService.test.mjs
 │   ├── flashcardService.test.mjs
 │   ├── mappers.test.mjs
 │   ├── migrations.test.mjs
 │   ├── register-ts.mjs
+│   ├── sqlitePersistence.test.mjs
 │   └── README.md
 ├── app.json
 ├── package.json
@@ -91,67 +109,59 @@ CodeAlpha_FlashcardQuizApp/
 └── README.md
 ```
 
-## Architecture Highlights
+## SQLite Architecture & Initialization
 
-- **Strict TypeScript**: Configured in `tsconfig.json` with strictness flags and `@/*` / `@/assets/*` path aliases.
-- **Separation of Concerns**:
-  - `src/app/` handles routing, root Stack layout, unmatched route fallback (`+not-found.tsx`), and root `ErrorBoundary`.
-  - `src/components/` provides reusable themed primitives (`ScreenContainer`, `SurfaceCard`, `StatusBadge`, `PrimaryButton`, `RouteErrorFallback`).
-  - `src/features/flashcards/screens/` and `components/` render feature UI.
-  - `src/features/flashcards/services/flashcardService.ts` validates and trims inputs (`FlashcardValidationError`) before delegating to an injectable `FlashcardRepository`.
-  - `src/database/` defines SQLite-compatible table schemas (`decks`, `flashcards`), `PRAGMA foreign_keys = ON`, row-to-domain mappers (`mapDeckRowToDomain`, `mapFlashcardRowToDomain`), a validated ascending migration runner (`runPendingMigrations`), and `DeckRepository` / `FlashcardRepository` contracts ready for `expo-sqlite`.
-- **Honest Day 1 Scope**: No placeholder buttons pretending to perform unfinished actions. Day 1 establishes initialization, architecture, navigation, validation contracts, and tests without starting Day 2 CRUD or quiz features.
+- **`src/database/sqliteClient.ts`**: Adapts `expo-sqlite` (`SQLiteDatabase`) to the `DatabaseClient` interface (`execute`, `run`, `query`, `queryOne`, `withTransaction`, `close`). Supports nested transaction participation cleanly.
+- **`src/database/database.ts`**: Safe singleton `initializeDatabase()` that:
+  - Opens `flashcard_quiz.db` lazily via dynamic `import('./sqliteClient')` so Node.js tests stay decoupled from native modules.
+  - Deduplicates concurrent initialization requests.
+  - Enables `PRAGMA foreign_keys = ON`.
+  - Runs pending migrations tracked via `PRAGMA user_version` inside transactions without destructive resets.
+  - Captures failures cleanly (`DatabaseInitializationError`) and allows retry via `useAppDatabase()`.
+- **`src/database/errors.ts`**: Typed errors (`DatabaseNotConfiguredError`, `DatabaseInitializationError`, `EntityNotFoundError`, `DuplicateEntityError`).
+
+## Repository Responsibilities
+
+- **`sqliteDeckRepository`**: Parameterized CRUD for `decks` with live `COUNT(f.id)` card counts, case-insensitive duplicate title checks, transactional updates/deletes, and automatic cascade delete of child flashcards via foreign-key constraint.
+- **`sqliteFlashcardRepository`**: Parameterized CRUD for `flashcards` plus `deleteCardsByDeckId`, validating deck existence inside transactions, updating parent deck `updated_at` timestamps atomically, and preserving or clearing optional `hint` values accurately.
+
+## Day 2 CRUD Features
+
+- **Deck management** (`FlashcardsHomeScreen`):
+  - Displays all saved decks with card counts.
+  - Add new deck (`DeckFormModal`) with title and optional description.
+  - Edit existing deck details with inline validation and duplicate detection.
+  - Delete deck with confirmation alert stating how many flashcards will also be removed.
+- **Flashcard management** (`DeckDetailScreen`):
+  - Displays flashcards belonging to the selected deck.
+  - Add flashcard (`FlashcardFormModal`) with question, answer, difficulty (`Easy`, `Medium`, `Hard`), and optional hint.
+  - Edit existing flashcard details.
+  - Delete single flashcard or clear all flashcards in a deck with confirmation alerts.
+  - Loading, empty, missing-deck, and recoverable error states throughout.
+
+No raw SQL exists inside UI screens. Interactive card flipping, quiz mode, and scoring are intentionally excluded from Day 2.
 
 ## Commands
 
-Install dependencies:
-
 ```bash
 npm install
+npx expo start                       # Start Metro bundler for Expo Go
+npm run android                      # Launch on connected Android device/emulator
+npm run typecheck                    # Run tsc --noEmit
+npm test                             # Run all unit & SQLite integration tests
+npx expo install --check             # Verify Expo SDK dependency compatibility
+npx expo export --platform android   # Verify Android Hermes bundle export
 ```
 
-Start the Expo development server (for Expo Go on Android):
+## Physical Android Verification Checklist (Expo Go)
 
-```bash
-npx expo start
-```
-
-Open directly on an Android emulator or connected device:
-
-```bash
-npm run android
-```
-
-Type-check the project:
-
-```bash
-npm run typecheck
-```
-
-Run unit tests (Node.js built-in test runner):
-
-```bash
-npm test
-```
-
-Export an Android Hermes bundle to verify bundling:
-
-```bash
-npx expo export --platform android
-```
-
-## Testing on a Physical Android Phone (Expo Go)
-
-1. Install **Expo Go** from the Google Play Store (ensure compatibility with Expo SDK 58).
-2. Run `npx expo start` in this directory.
-3. Ensure your phone and development machine are on the same Wi-Fi network (or run `npx expo start --tunnel` if needed).
-4. Scan the QR code displayed in the terminal with Expo Go.
-
-## Day 1 Verification Summary
-
-- `npm run typecheck` (`tsc --noEmit`): Passed with zero errors.
-- `npm test`: Passed **13/13** tests across `mappers.test.mjs`, `migrations.test.mjs`, and `flashcardService.test.mjs`.
-- `npx expo export --platform android --clear`: Bundled **1,164 modules** into a **2.5 MB** Hermes bytecode bundle (`.hbc`).
-- Expo dev server smoke test (`expo start --offline --port 8089`): Responded `200 packager-status:running`.
-- `npx expo install --check`: Dependencies are up to date for SDK 58.
-- Physical Android phone testing via Expo Go: **Pending manual verification on device** (not executed in this environment).
+1. Ensure **Expo Go** on your Android phone supports **Expo SDK 58**.
+2. Run `npx expo start` and scan the QR code in Expo Go.
+3. Verify the **Flashcard Quiz** entry screen launches and tap **Manage Flashcard Decks**.
+4. Verify the empty state displays cleanly on first run.
+5. Create a new deck (and try creating a duplicate title to verify validation feedback).
+6. Open the deck, add flashcards with `Easy`, `Medium`, and `Hard` difficulties (with and without hints).
+7. Edit a flashcard (change question, answer, difficulty, or hint) and verify updates.
+8. Close Expo Go completely, reopen the app, and verify all decks and flashcards persist.
+9. Delete a single flashcard, then return to the deck list and verify the card count updated.
+10. Edit the deck title/description, then delete the deck and confirm the deletion alert works and data is removed.
