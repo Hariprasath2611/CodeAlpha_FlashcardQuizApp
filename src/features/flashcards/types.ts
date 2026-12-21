@@ -1,9 +1,11 @@
 export type {
+  CreateDeckInput,
   CreateFlashcardInput,
   Flashcard,
   FlashcardDeck,
   FlashcardDifficulty,
   QuizSessionSummary,
+  UpdateDeckInput,
   UpdateFlashcardInput,
 } from '@/types';
 

@@ -1,6 +1,7 @@
 import {
   DatabaseNotConfiguredError,
   getDatabaseStatus,
+  isFlashcardDifficulty,
   type FlashcardRepository,
 } from '@/database';
 import type {
@@ -37,6 +38,12 @@ export function validateCreateFlashcardInput(
   if (isBlank(input.answer)) {
     issues.push({ field: 'answer', message: 'Answer cannot be empty.' });
   }
+  if (input.difficulty !== undefined && !isFlashcardDifficulty(input.difficulty)) {
+    issues.push({
+      field: 'difficulty',
+      message: 'Difficulty must be easy, medium, or hard.',
+    });
+  }
 
   if (issues.length > 0) {
     throw new FlashcardValidationError(issues);
@@ -66,16 +73,24 @@ export function validateUpdateFlashcardInput(
   if (input.answer !== undefined && isBlank(input.answer)) {
     issues.push({ field: 'answer', message: 'Answer cannot be empty.' });
   }
+  if (input.difficulty !== undefined && !isFlashcardDifficulty(input.difficulty)) {
+    issues.push({
+      field: 'difficulty',
+      message: 'Difficulty must be easy, medium, or hard.',
+    });
+  }
 
   if (issues.length > 0) {
     throw new FlashcardValidationError(issues);
   }
 
+  const hasHintUpdate = Object.prototype.hasOwnProperty.call(input, 'hint');
+
   return {
     ...input,
     question: input.question?.trim(),
     answer: input.answer?.trim(),
-    hint: normalizeOptionalText(input.hint),
+    ...(hasHintUpdate ? { hint: normalizeOptionalText(input.hint) } : {}),
   };
 }
 
@@ -83,14 +98,16 @@ export interface FlashcardService {
   getModuleInfo(): FlashcardModuleInfo;
   getDecks(): Promise<readonly FlashcardDeck[]>;
   getCardsByDeckId(deckId: string): Promise<readonly Flashcard[]>;
+  getCardById(cardId: string): Promise<Flashcard | null>;
   createCard(input: CreateFlashcardInput): Promise<Flashcard>;
   updateCard(cardId: string, input: UpdateFlashcardInput): Promise<Flashcard>;
   deleteCard(cardId: string): Promise<void>;
+  deleteCardsByDeckId(deckId: string): Promise<number>;
 }
 
 /**
  * Business-logic layer for the flashcards feature.
- * Accepts an optional repository so SQLite can be injected later without modifying UI screens.
+ * Accepts an optional repository so SQLite can be injected without modifying UI screens.
  */
 export function createFlashcardService(repository?: FlashcardRepository): FlashcardService {
   const requireRepository = (operation: string): FlashcardRepository => {
@@ -103,14 +120,18 @@ export function createFlashcardService(repository?: FlashcardRepository): Flashc
   return {
     getModuleInfo(): FlashcardModuleInfo {
       const dbStatus = getDatabaseStatus();
+      let storageStatusLabel = 'SQLite not yet initialized';
+      if (dbStatus.initialized) {
+        storageStatusLabel = 'Connected (SQLite)';
+      } else if (dbStatus.error) {
+        storageStatusLabel = `Initialization error: ${dbStatus.error}`;
+      }
 
       return {
         title: 'Flashcards Module',
         databaseName: dbStatus.databaseName,
         schemaVersion: dbStatus.schemaVersion,
-        storageStatusLabel: dbStatus.initialized
-          ? 'Connected'
-          : 'SQLite schema prepared (not yet connected)',
+        storageStatusLabel,
       };
     },
 
@@ -125,6 +146,15 @@ export function createFlashcardService(repository?: FlashcardRepository): Flashc
         ]);
       }
       return requireRepository('getCardsByDeckId').getCardsByDeckId(deckId.trim());
+    },
+
+    getCardById(cardId: string): Promise<Flashcard | null> {
+      if (isBlank(cardId)) {
+        throw new FlashcardValidationError([
+          { field: 'cardId', message: 'Card ID is required.' },
+        ]);
+      }
+      return requireRepository('getCardById').getCardById(cardId.trim());
     },
 
     createCard(input: CreateFlashcardInput): Promise<Flashcard> {
@@ -144,6 +174,15 @@ export function createFlashcardService(repository?: FlashcardRepository): Flashc
         ]);
       }
       return requireRepository('deleteCard').deleteCard(cardId.trim());
+    },
+
+    deleteCardsByDeckId(deckId: string): Promise<number> {
+      if (isBlank(deckId)) {
+        throw new FlashcardValidationError([
+          { field: 'deckId', message: 'Deck ID is required.' },
+        ]);
+      }
+      return requireRepository('deleteCardsByDeckId').deleteCardsByDeckId(deckId.trim());
     },
   };
 }
