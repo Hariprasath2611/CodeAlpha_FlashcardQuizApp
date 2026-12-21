@@ -5,6 +5,8 @@ import {
   CREATE_FLASHCARDS_DECK_INDEX_SQL,
   CREATE_FLASHCARDS_TABLE_SQL,
   ENABLE_FOREIGN_KEYS_SQL,
+  SCHEMA_VERSION_QUERY_SQL,
+  buildSetUserVersionSql,
 } from './schema';
 
 export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
@@ -25,6 +27,10 @@ export interface MigrationRunResult {
   readonly appliedVersions: readonly number[];
 }
 
+interface UserVersionRow extends Record<string, unknown> {
+  readonly user_version?: number;
+}
+
 export function validateMigrations(migrations: readonly DatabaseMigration[]): void {
   const seenVersions = new Set<number>();
 
@@ -43,36 +49,58 @@ export function validateMigrations(migrations: readonly DatabaseMigration[]): vo
   }
 }
 
+export async function getCurrentSchemaVersion(client: DatabaseClient): Promise<number> {
+  const row = await client.queryOne<UserVersionRow>(SCHEMA_VERSION_QUERY_SQL);
+  const version = row?.user_version;
+
+  if (typeof version !== 'number' || !Number.isInteger(version) || version < 0) {
+    return 0;
+  }
+
+  return version;
+}
+
 /**
  * Executes all migrations with a version greater than currentVersion in ascending order.
+ * Each migration runs inside a transaction and updates PRAGMA user_version atomically.
  */
 export async function runPendingMigrations(
   client: DatabaseClient,
-  currentVersion: number,
+  currentVersion?: number,
   migrations: readonly DatabaseMigration[] = DATABASE_MIGRATIONS
 ): Promise<MigrationRunResult> {
   validateMigrations(migrations);
 
-  const pending = [...migrations]
-    .filter((migration) => migration.version > currentVersion)
-    .sort((a, b) => a.version - b.version);
-
   await client.execute(ENABLE_FOREIGN_KEYS_SQL);
+
+  const startingVersion =
+    currentVersion === undefined ? await getCurrentSchemaVersion(client) : currentVersion;
+
+  if (!Number.isInteger(startingVersion) || startingVersion < 0) {
+    throw new Error(`Invalid current schema version: ${startingVersion}`);
+  }
+
+  const pending = [...migrations]
+    .filter((migration) => migration.version > startingVersion)
+    .sort((a, b) => a.version - b.version);
 
   const appliedVersions: number[] = [];
 
   for (const migration of pending) {
-    for (const statement of migration.statements) {
-      await client.execute(statement);
-    }
+    await client.withTransaction(async () => {
+      for (const statement of migration.statements) {
+        await client.execute(statement);
+      }
+      await client.execute(buildSetUserVersionSql(migration.version));
+    });
     appliedVersions.push(migration.version);
   }
 
   const lastApplied = appliedVersions[appliedVersions.length - 1];
 
   return {
-    fromVersion: currentVersion,
-    toVersion: lastApplied ?? currentVersion,
+    fromVersion: startingVersion,
+    toVersion: lastApplied ?? startingVersion,
     appliedVersions,
   };
 }

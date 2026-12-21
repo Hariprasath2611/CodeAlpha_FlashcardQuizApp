@@ -13,6 +13,7 @@ export type {
   DatabaseClient,
   DatabaseEngine,
   DatabaseMigration,
+  DatabaseRunResult,
   DatabaseStatus,
   SqlParameter,
 } from './database';

@@ -1,4 +1,16 @@
-export { DatabaseNotConfiguredError, getDatabaseStatus } from './database';
+export {
+  closeDatabase,
+  getDatabaseClient,
+  getDatabaseStatus,
+  initializeDatabase,
+  type DatabaseOpener,
+} from './database';
+export {
+  DatabaseInitializationError,
+  DatabaseNotConfiguredError,
+  DuplicateEntityError,
+  EntityNotFoundError,
+} from './errors';
 export {
   isFlashcardDifficulty,
   mapDeckRowToDomain,
@@ -8,6 +20,7 @@ export {
 } from './mappers';
 export {
   DATABASE_MIGRATIONS,
+  getCurrentSchemaVersion,
   runPendingMigrations,
   validateMigrations,
   type MigrationRunResult,
@@ -18,5 +31,7 @@ export {
   CREATE_FLASHCARDS_TABLE_SQL,
   DATABASE_TABLES,
   ENABLE_FOREIGN_KEYS_SQL,
+  SCHEMA_VERSION_QUERY_SQL,
+  buildSetUserVersionSql,
 } from './schema';
 export type { DeckRepository, FlashcardRepository } from './repositories';

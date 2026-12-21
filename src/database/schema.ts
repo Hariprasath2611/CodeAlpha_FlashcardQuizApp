@@ -1,4 +1,12 @@
 export const ENABLE_FOREIGN_KEYS_SQL = 'PRAGMA foreign_keys = ON;';
+export const SCHEMA_VERSION_QUERY_SQL = 'PRAGMA user_version;';
+
+export function buildSetUserVersionSql(version: number): string {
+  if (!Number.isInteger(version) || version < 0) {
+    throw new Error(`Invalid SQLite user_version value: ${version}`);
+  }
+  return `PRAGMA user_version = ${version};`;
+}
 
 export const DATABASE_TABLES = {
   DECKS: 'decks',
