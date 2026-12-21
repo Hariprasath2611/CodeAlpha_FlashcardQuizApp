@@ -34,5 +34,8 @@ export {
   SCHEMA_VERSION_QUERY_SQL,
   buildSetUserVersionSql,
 } from './schema';
-export { createSqliteDeckRepository } from './repositories';
+export {
+  createSqliteDeckRepository,
+  createSqliteFlashcardRepository,
+} from './repositories';
 export type { DeckRepository, FlashcardRepository } from './repositories';

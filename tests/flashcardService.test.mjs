@@ -46,6 +46,10 @@ function createMockRepository() {
     async deleteCard(cardId) {
       calls.push({ method: 'deleteCard', cardId });
     },
+    async deleteCardsByDeckId(deckId) {
+      calls.push({ method: 'deleteCardsByDeckId', deckId });
+      return 1;
+    },
   };
 }
 

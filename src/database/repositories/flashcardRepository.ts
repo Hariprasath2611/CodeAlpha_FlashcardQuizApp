@@ -6,8 +6,8 @@ import type {
 } from '@/types';
 
 /**
- * Data-access contract for flashcard decks and cards.
- * Implement this interface with expo-sqlite once local persistence is added.
+ * Data-access contract for flashcards.
+ * Implemented with expo-sqlite via createSqliteFlashcardRepository.
  */
 export interface FlashcardRepository {
   getDecks(): Promise<readonly FlashcardDeck[]>;
@@ -16,4 +16,5 @@ export interface FlashcardRepository {
   createCard(input: CreateFlashcardInput): Promise<Flashcard>;
   updateCard(cardId: string, input: UpdateFlashcardInput): Promise<Flashcard>;
   deleteCard(cardId: string): Promise<void>;
+  deleteCardsByDeckId(deckId: string): Promise<number>;
 }
