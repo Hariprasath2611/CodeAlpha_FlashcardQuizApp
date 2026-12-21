@@ -17,12 +17,12 @@ const ARCHITECTURE_ITEMS: readonly ArchitectureItem[] = [
     summary: 'Expo Router stack navigation with light and dark theme tokens.',
   },
   {
-    layer: 'Feature Logic',
-    summary: 'Dedicated flashcards module with typed service abstractions.',
+    layer: 'Deck & Card CRUD',
+    summary: 'Create, edit, and delete flashcard decks and study cards with confirmation.',
   },
   {
-    layer: 'Data Layer',
-    summary: 'SQLite-ready schema, migrations, and repository interface.',
+    layer: 'SQLite Persistence',
+    summary: 'Local Expo SQLite storage with foreign keys, migrations, and repositories.',
   },
 ];
 
@@ -46,7 +46,7 @@ export default function HomeScreen() {
 
       <SurfaceCard>
         <Text style={[Typography.subtitle, { color: colors.text }]}>
-          Foundation Overview
+          Current Capabilities
         </Text>
         <View style={styles.architectureList}>
           {ARCHITECTURE_ITEMS.map((item, index) => (
@@ -74,8 +74,8 @@ export default function HomeScreen() {
       <View style={styles.footer}>
         <Link href={ROUTES.FLASHCARDS} asChild>
           <PrimaryButton
-            label="Open Flashcards Module"
-            accessibilityLabel="Open Flashcards module"
+            label="Manage Flashcard Decks"
+            accessibilityLabel="Manage flashcard decks"
           />
         </Link>
 

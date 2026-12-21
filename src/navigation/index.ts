@@ -1,1 +1,1 @@
-export { ROUTES, type AppRoute } from './routes';
+export { ROUTES, getDeckRoute, type AppRoute } from './routes';

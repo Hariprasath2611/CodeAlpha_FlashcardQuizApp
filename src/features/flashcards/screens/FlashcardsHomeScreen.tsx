@@ -1,72 +1,225 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
-import { ScreenContainer, StatusBadge, SurfaceCard } from '@/components';
+import {
+  EmptyState,
+  PrimaryButton,
+  ScreenContainer,
+  StatusBadge,
+  SurfaceCard,
+} from '@/components';
 import { Radius, Spacing, Typography } from '@/constants';
-import { useTheme } from '@/hooks';
+import { useAppDatabase, useTheme } from '@/hooks';
+import { getDeckRoute } from '@/navigation';
+import type { CreateDeckInput, FlashcardDeck } from '@/types';
 
+import { DeckCard } from '../components/DeckCard';
+import { DeckFormModal } from '../components/DeckFormModal';
 import { FlashcardModuleStatus } from '../components/FlashcardModuleStatus';
+import { toUserErrorMessage } from '../services/errorMessages';
 import { flashcardService } from '../services/flashcardService';
-
-const UPCOMING_MILESTONES: readonly string[] = [
-  'Connect SQLite repository implementation via expo-sqlite',
-  'Deck creation, editing, and card CRUD management',
-  'Interactive card flip animation and self-graded quiz sessions',
-  'Study session history and progress tracking',
-];
+import { getFlashcardPersistenceServices } from '../services/persistence';
 
 export function FlashcardsHomeScreen() {
+  const router = useRouter();
   const { colors } = useTheme();
+  const { state: dbState, retry: retryDatabase } = useAppDatabase();
+
+  const [decks, setDecks] = useState<readonly FlashcardDeck[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [formVisible, setFormVisible] = useState(false);
+  const [editingDeck, setEditingDeck] = useState<FlashcardDeck | null>(null);
+
+  const loadDecks = useCallback(async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const services = await getFlashcardPersistenceServices();
+      const loadedDecks = await services.deckService.getAllDecks();
+      setDecks(loadedDecks);
+    } catch (error: unknown) {
+      setErrorMessage(toUserErrorMessage(error, 'Failed to load decks.'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (dbState.status === 'ready') {
+        void loadDecks();
+      }
+    }, [dbState.status, loadDecks])
+  );
+
+  const handleOpenCreateModal = () => {
+    setEditingDeck(null);
+    setFormVisible(true);
+  };
+
+  const handleOpenEditModal = (deck: FlashcardDeck) => {
+    setEditingDeck(deck);
+    setFormVisible(true);
+  };
+
+  const handleSubmitDeck = async (input: CreateDeckInput) => {
+    const services = await getFlashcardPersistenceServices();
+    if (editingDeck) {
+      await services.deckService.updateDeck(editingDeck.id, input);
+    } else {
+      await services.deckService.createDeck(input);
+    }
+    await loadDecks();
+  };
+
+  const handleConfirmDeleteDeck = (deck: FlashcardDeck) => {
+    const cardNotice =
+      deck.cardCount === 0
+        ? 'This deck is currently empty.'
+        : deck.cardCount === 1
+          ? 'This will also permanently delete its 1 flashcard.'
+          : `This will also permanently delete all ${deck.cardCount} flashcards in this deck.`;
+
+    Alert.alert('Delete deck?', `Delete "${deck.title}"? ${cardNotice}`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              const services = await getFlashcardPersistenceServices();
+              await services.deckService.deleteDeck(deck.id);
+              await loadDecks();
+            } catch (error: unknown) {
+              Alert.alert('Delete failed', toUserErrorMessage(error, 'Could not delete deck.'));
+            }
+          })();
+        },
+      },
+    ]);
+  };
+
+  const handleOpenDeck = (deck: FlashcardDeck) => {
+    router.push(getDeckRoute(deck.id));
+  };
+
   const moduleInfo = flashcardService.getModuleInfo();
+
+  if (dbState.status === 'initializing') {
+    return (
+      <ScreenContainer contentStyle={styles.centered}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text style={[Typography.body, { color: colors.textSecondary }]}>
+          Initializing SQLite database...
+        </Text>
+      </ScreenContainer>
+    );
+  }
+
+  if (dbState.status === 'error') {
+    return (
+      <ScreenContainer contentStyle={styles.centered}>
+        <EmptyState
+          title="Database unavailable"
+          message={dbState.errorMessage}
+          actionLabel="Retry"
+          onAction={retryDatabase}
+        />
+      </ScreenContainer>
+    );
+  }
 
   return (
     <ScreenContainer>
       <View style={styles.header}>
-        <StatusBadge label="Feature Entry Point" />
-        <Text style={[Typography.title, { color: colors.text }]}>{moduleInfo.title}</Text>
+        <StatusBadge label="Deck Management" />
+        <Text style={[Typography.title, { color: colors.text }]}>Your Decks</Text>
         <Text style={[Typography.body, { color: colors.textSecondary }]}>
-          This route anchors the flashcards feature. Domain types, service abstractions,
-          and database schema definitions are ready for the next development milestones.
+          Create, organize, and manage persistent flashcard decks stored on your device.
         </Text>
+        <PrimaryButton label="+ New Deck" onPress={handleOpenCreateModal} />
       </View>
+
+      {errorMessage ? (
+        <SurfaceCard
+          style={{
+            backgroundColor: colors.dangerSoft,
+            borderColor: colors.danger,
+          }}>
+          <Text style={[Typography.body, { color: colors.dangerSoftText }]}>
+            {errorMessage}
+          </Text>
+          <PrimaryButton
+            label="Retry"
+            variant="secondary"
+            compact
+            onPress={() => {
+              void loadDecks();
+            }}
+          />
+        </SurfaceCard>
+      ) : null}
+
+      {loading ? (
+        <View style={styles.loadingBlock}>
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={[Typography.caption, { color: colors.textMuted }]}>
+            Loading decks...
+          </Text>
+        </View>
+      ) : decks.length === 0 ? (
+        <EmptyState
+          title="No decks yet"
+          message="Create your first flashcard deck to start adding questions and answers."
+          actionLabel="Create First Deck"
+          onAction={handleOpenCreateModal}
+        />
+      ) : (
+        <View style={styles.list}>
+          {decks.map((deck) => (
+            <DeckCard
+              key={deck.id}
+              deck={deck}
+              onOpen={handleOpenDeck}
+              onEdit={handleOpenEditModal}
+              onDelete={handleConfirmDeleteDeck}
+            />
+          ))}
+        </View>
+      )}
 
       <FlashcardModuleStatus info={moduleInfo} />
 
-      <SurfaceCard>
-        <Text style={[Typography.subtitle, { color: colors.text }]}>Next Milestones</Text>
-        <View style={styles.list}>
-          {UPCOMING_MILESTONES.map((item) => (
-            <View key={item} style={styles.listItem}>
-              <View style={[styles.bullet, { backgroundColor: colors.primary }]} />
-              <Text style={[Typography.body, styles.listText, { color: colors.textSecondary }]}>
-                {item}
-              </Text>
-            </View>
-          ))}
-        </View>
-      </SurfaceCard>
+      <DeckFormModal
+        visible={formVisible}
+        editingDeck={editingDeck}
+        onClose={() => setFormVisible(false)}
+        onSubmit={handleSubmitDeck}
+      />
     </ScreenContainer>
   );
 }
 
 const styles = StyleSheet.create({
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
   header: {
     gap: Spacing.md,
   },
+  loadingBlock: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Spacing.xl,
+    gap: Spacing.sm,
+    borderRadius: Radius.lg,
+  },
   list: {
     gap: Spacing.md,
-  },
-  listItem: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: Spacing.md,
-  },
-  bullet: {
-    width: 6,
-    height: 6,
-    borderRadius: Radius.full,
-    marginTop: 8,
-  },
-  listText: {
-    flex: 1,
   },
 });

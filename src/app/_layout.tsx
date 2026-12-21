@@ -42,7 +42,13 @@ export default function RootLayout() {
         <Stack.Screen
           name="flashcards/index"
           options={{
-            title: 'Flashcards',
+            title: 'Decks',
+          }}
+        />
+        <Stack.Screen
+          name="flashcards/[deckId]"
+          options={{
+            title: 'Deck',
           }}
         />
         <Stack.Screen

@@ -1,4 +1,16 @@
+export { DeckDetailScreen, type DeckDetailScreenProps } from './screens/DeckDetailScreen';
 export { FlashcardsHomeScreen } from './screens/FlashcardsHomeScreen';
+export { DeckCard, type DeckCardProps } from './components/DeckCard';
+export { DeckFormModal, type DeckFormModalProps } from './components/DeckFormModal';
+export {
+  FlashcardFormModal,
+  type FlashcardFormModalProps,
+  type FlashcardFormValues,
+} from './components/FlashcardFormModal';
+export {
+  FlashcardItemCard,
+  type FlashcardItemCardProps,
+} from './components/FlashcardItemCard';
 export { FlashcardModuleStatus } from './components/FlashcardModuleStatus';
 export {
   DeckValidationError,
