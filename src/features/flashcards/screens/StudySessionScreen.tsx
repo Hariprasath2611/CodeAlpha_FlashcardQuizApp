@@ -6,6 +6,7 @@ import { Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks';
 import { ROUTES, getDeckRoute } from '@/navigation';
 
+import { StudyControls } from '../components/StudyControls';
 import { StudyFlashcard } from '../components/StudyFlashcard';
 import { useStudySession } from '../hooks/useStudySession';
 
@@ -25,9 +26,13 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
     deck,
     session,
     currentCard,
+    progress,
     showAnswer,
     hideAnswer,
     toggleSide,
+    nextCard,
+    previousCard,
+    completeSession,
     reload,
   } = useStudySession(deckId);
 
@@ -115,6 +120,17 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
             variant={session.side === 'answer' ? 'secondary' : 'primary'}
             onPress={session.side === 'answer' ? hideAnswer : showAnswer}
           />
+
+          {progress ? (
+            <StudyControls
+              canGoPrevious={progress.canGoPrevious}
+              canGoNext={progress.canGoNext}
+              isLastCard={progress.isLastCard}
+              onPrevious={previousCard}
+              onNext={nextCard}
+              onFinish={completeSession}
+            />
+          ) : null}
         </ScreenContainer>
       ) : null}
     </>
