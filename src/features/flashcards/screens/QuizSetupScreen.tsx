@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -11,10 +11,11 @@ import {
 } from '@/components';
 import { Radius, Spacing, Typography } from '@/constants';
 import { useAppDatabase, useTheme } from '@/hooks';
-import { ROUTES, getQuizDeckRoute } from '@/navigation';
+import { ROUTES, getDeckRoute, getQuizDeckRoute } from '@/navigation';
 import type { Flashcard, FlashcardDeck } from '@/types';
 
 import { toUserErrorMessage } from '../services/errorMessages';
+import { formatCardCount } from '../services/formatting';
 import { getFlashcardPersistenceServices } from '../services/persistence';
 import {
   QUIZ_DIFFICULTY_FILTERS,
@@ -40,11 +41,28 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
   const [loading, setLoading] = useState(true);
   const [loadingCards, setLoadingCards] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const selectedDeckIdRef = useRef<string>(initialDeckId ?? '');
+  const decksRequestIdRef = useRef(0);
+  const cardsRequestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const loadCardsForDeck = useCallback(async (deckId: string) => {
+    const requestId = cardsRequestIdRef.current + 1;
+    cardsRequestIdRef.current = requestId;
+
     if (deckId.trim().length === 0) {
-      setSelectedDeckCards([]);
+      if (mountedRef.current && requestId === cardsRequestIdRef.current) {
+        setSelectedDeckCards([]);
+        setLoadingCards(false);
+      }
       return;
     }
 
@@ -52,21 +70,35 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
     try {
       const services = await getFlashcardPersistenceServices();
       const loadedCards = await services.flashcardService.getCardsByDeckId(deckId);
-      setSelectedDeckCards(loadedCards);
+      if (mountedRef.current && requestId === cardsRequestIdRef.current) {
+        setSelectedDeckCards(loadedCards);
+      }
     } catch (error: unknown) {
-      setErrorMessage(toUserErrorMessage(error, 'Failed to load flashcards for quiz.'));
-      setSelectedDeckCards([]);
+      if (mountedRef.current && requestId === cardsRequestIdRef.current) {
+        setErrorMessage(toUserErrorMessage(error, 'Failed to load flashcards for quiz.'));
+        setSelectedDeckCards([]);
+      }
     } finally {
-      setLoadingCards(false);
+      if (mountedRef.current && requestId === cardsRequestIdRef.current) {
+        setLoadingCards(false);
+      }
     }
   }, []);
 
   const loadDecks = useCallback(async () => {
+    const requestId = decksRequestIdRef.current + 1;
+    decksRequestIdRef.current = requestId;
+
     setLoading(true);
     setErrorMessage(null);
     try {
       const services = await getFlashcardPersistenceServices();
       const loadedDecks = await services.deckService.getAllDecks();
+
+      if (!mountedRef.current || requestId !== decksRequestIdRef.current) {
+        return;
+      }
+
       setDecks(loadedDecks);
 
       const currentSelection = selectedDeckIdRef.current;
@@ -87,9 +119,13 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
         setSelectedDeckCards([]);
       }
     } catch (error: unknown) {
-      setErrorMessage(toUserErrorMessage(error, 'Failed to load decks for quiz.'));
+      if (mountedRef.current && requestId === decksRequestIdRef.current) {
+        setErrorMessage(toUserErrorMessage(error, 'Failed to load decks for quiz.'));
+      }
     } finally {
-      setLoading(false);
+      if (mountedRef.current && requestId === decksRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [initialDeckId, loadCardsForDeck]);
 
@@ -102,6 +138,9 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
   );
 
   const handleSelectDeck = (deck: FlashcardDeck) => {
+    if (deck.id === selectedDeckIdRef.current) {
+      return;
+    }
     selectedDeckIdRef.current = deck.id;
     setSelectedDeckId(deck.id);
     setSelectedFilter('all');
@@ -120,10 +159,17 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
   );
 
   const handleStartQuiz = () => {
-    if (!selectedDeckId || !readiness.canStart) {
+    if (!selectedDeckId || !readiness.canStart || loadingCards) {
       return;
     }
     router.push(getQuizDeckRoute(selectedDeckId, selectedFilter));
+  };
+
+  const handleOpenSelectedDeck = () => {
+    if (!selectedDeckId) {
+      return;
+    }
+    router.push(getDeckRoute(selectedDeckId));
   };
 
   if (dbState.status === 'initializing' || (dbState.status === 'ready' && loading)) {
@@ -182,6 +228,14 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
           <Text style={[Typography.body, { color: colors.dangerSoftText }]}>
             {errorMessage}
           </Text>
+          <PrimaryButton
+            label="Retry"
+            variant="secondary"
+            compact
+            onPress={() => {
+              void loadDecks();
+            }}
+          />
         </SurfaceCard>
       ) : null}
 
@@ -194,6 +248,7 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
               <Pressable
                 key={deck.id}
                 accessibilityRole="radio"
+                accessibilityLabel={`${deck.title}, ${formatCardCount(deck.cardCount)}`}
                 accessibilityState={{ selected }}
                 onPress={() => handleSelectDeck(deck)}
                 style={[
@@ -215,7 +270,7 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
                   {deck.title}
                 </Text>
                 <Text style={[Typography.caption, { color: colors.textMuted }]}>
-                  {deck.cardCount === 1 ? '1 card' : `${deck.cardCount} cards`}
+                  {formatCardCount(deck.cardCount)}
                 </Text>
               </Pressable>
             );
@@ -244,6 +299,7 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
                 <Pressable
                   key={filter}
                   accessibilityRole="radio"
+                  accessibilityLabel={`${getDifficultyFilterLabel(filter)}, ${formatCardCount(count)}`}
                   accessibilityState={{ selected, disabled }}
                   disabled={disabled}
                   onPress={() => setSelectedFilter(filter)}
@@ -299,6 +355,14 @@ export function QuizSetupScreen({ initialDeckId }: QuizSetupScreenProps) {
         <Text style={[Typography.caption, { color: colors.textSecondary }]}>
           {readiness.message}
         </Text>
+        {!readiness.canStart && selectedDeckId ? (
+          <PrimaryButton
+            label="Open Deck to Add Cards"
+            variant="secondary"
+            compact
+            onPress={handleOpenSelectedDeck}
+          />
+        ) : null}
       </SurfaceCard>
 
       <PrimaryButton

@@ -5,7 +5,7 @@ import type { DatabaseClient, DatabaseRunResult, SqlParameter } from '@/types';
 import { ENABLE_FOREIGN_KEYS_SQL } from './schema';
 
 export function createExpoSqliteClient(database: SQLite.SQLiteDatabase): DatabaseClient {
-  let transactionDepth = 0;
+  let transactionQueue: Promise<void> = Promise.resolve();
 
   return {
     async execute(sql: string): Promise<void> {
@@ -37,36 +37,36 @@ export function createExpoSqliteClient(database: SQLite.SQLiteDatabase): Databas
       return database.getFirstAsync<Row>(sql, [...params]);
     },
 
-    async withTransaction<Result>(task: () => Promise<Result>): Promise<Result> {
-      // Allow nested repository helpers to participate in an active transaction.
-      if (transactionDepth > 0) {
-        transactionDepth += 1;
+    withTransaction<Result>(task: () => Promise<Result>): Promise<Result> {
+      const executeTransaction = async (): Promise<Result> => {
+        await database.execAsync('BEGIN TRANSACTION;');
         try {
-          return await task();
-        } finally {
-          transactionDepth -= 1;
+          const result = await task();
+          await database.execAsync('COMMIT;');
+          return result;
+        } catch (error) {
+          try {
+            await database.execAsync('ROLLBACK;');
+          } catch {
+            // Preserve the original failure when rollback cannot run.
+          }
+          throw error;
         }
-      }
+      };
 
-      transactionDepth = 1;
-      await database.execAsync('BEGIN TRANSACTION;');
-      try {
-        const result = await task();
-        await database.execAsync('COMMIT;');
-        return result;
-      } catch (error) {
-        try {
-          await database.execAsync('ROLLBACK;');
-        } catch {
-          // Preserve the original failure when rollback cannot run.
-        }
-        throw error;
-      } finally {
-        transactionDepth = 0;
-      }
+      const nextTransaction = transactionQueue.then(
+        executeTransaction,
+        executeTransaction
+      );
+      transactionQueue = nextTransaction.then(
+        () => undefined,
+        () => undefined
+      );
+      return nextTransaction;
     },
 
     async close(): Promise<void> {
+      await transactionQueue;
       await database.closeAsync();
     },
   };
