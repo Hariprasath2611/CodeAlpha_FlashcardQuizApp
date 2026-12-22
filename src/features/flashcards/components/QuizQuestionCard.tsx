@@ -75,6 +75,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 29,
     fontWeight: '600',
+    flexShrink: 1,
   },
   hintBox: {
     borderRadius: Radius.md,

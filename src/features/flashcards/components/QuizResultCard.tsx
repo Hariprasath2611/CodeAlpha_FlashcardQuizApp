@@ -134,7 +134,8 @@ const styles = StyleSheet.create({
     gap: Spacing.sm,
   },
   statTile: {
-    width: '48%',
+    flexBasis: '46%',
+    minWidth: 120,
     flexGrow: 1,
     borderRadius: Radius.md,
     paddingVertical: Spacing.md,

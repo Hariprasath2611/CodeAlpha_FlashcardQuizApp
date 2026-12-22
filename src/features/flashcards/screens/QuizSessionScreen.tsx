@@ -63,6 +63,10 @@ export function QuizSessionScreen({
     router.replace(ROUTES.FLASHCARDS);
   };
 
+  const handleChooseAnotherDeck = () => {
+    router.replace(ROUTES.QUIZ_SETUP);
+  };
+
   const isLoading =
     dbStatus === 'initializing' || (dbStatus === 'ready' && loadStatus === 'loading');
 
@@ -96,6 +100,11 @@ export function QuizSessionScreen({
               void reload();
             }}
           />
+          <PrimaryButton
+            label="Choose Another Deck"
+            variant="secondary"
+            onPress={handleChooseAnotherDeck}
+          />
         </ScreenContainer>
       ) : loadStatus === 'not_found' || !session ? (
         loadStatus === 'insufficient_data' ? (
@@ -108,6 +117,11 @@ export function QuizSessionScreen({
               }
               actionLabel="Back to Deck"
               onAction={handleBackToDeck}
+            />
+            <PrimaryButton
+              label="Choose Another Deck"
+              variant="secondary"
+              onPress={handleChooseAnotherDeck}
             />
           </ScreenContainer>
         ) : (

@@ -63,12 +63,21 @@ export function fisherYatesShuffle<T>(items: readonly T[]): T[] {
   return result;
 }
 
+export function filterValidQuizCards(
+  cards: readonly Flashcard[]
+): readonly Flashcard[] {
+  return cards.filter(
+    (card) => card.question.trim().length > 0 && card.answer.trim().length > 0
+  );
+}
+
 export function getDifficultyCounts(cards: readonly Flashcard[]): DifficultyCounts {
+  const validCards = filterValidQuizCards(cards);
   let easy = 0;
   let medium = 0;
   let hard = 0;
 
-  for (const card of cards) {
+  for (const card of validCards) {
     if (card.difficulty === 'easy') {
       easy += 1;
     } else if (card.difficulty === 'medium') {
@@ -79,7 +88,7 @@ export function getDifficultyCounts(cards: readonly Flashcard[]): DifficultyCoun
   }
 
   return {
-    all: cards.length,
+    all: validCards.length,
     easy,
     medium,
     hard,
@@ -90,10 +99,11 @@ export function filterCardsByDifficulty(
   cards: readonly Flashcard[],
   filter: QuizDifficultyFilter
 ): readonly Flashcard[] {
+  const validCards = filterValidQuizCards(cards);
   if (filter === 'all') {
-    return [...cards];
+    return [...validCards];
   }
-  return cards.filter((card) => card.difficulty === filter);
+  return validCards.filter((card) => card.difficulty === filter);
 }
 
 export function getUniqueAnswers(cards: readonly Flashcard[]): readonly string[] {
@@ -119,7 +129,8 @@ export function evaluateQuizReadiness(
   deckCards: readonly Flashcard[],
   filter: QuizDifficultyFilter = 'all'
 ): QuizReadiness {
-  if (deckCards.length === 0) {
+  const validDeckCards = filterValidQuizCards(deckCards);
+  if (validDeckCards.length === 0) {
     return {
       canStart: false,
       reason: 'empty_deck',
@@ -130,19 +141,19 @@ export function evaluateQuizReadiness(
     };
   }
 
-  const filteredCards = filterCardsByDifficulty(deckCards, filter);
+  const filteredCards = filterCardsByDifficulty(validDeckCards, filter);
   if (filteredCards.length === 0) {
     return {
       canStart: false,
       reason: 'empty_filter',
       message: `No ${filter} flashcards are available in this deck.`,
       questionCount: 0,
-      uniqueAnswerCount: getUniqueAnswers(deckCards).length,
+      uniqueAnswerCount: getUniqueAnswers(validDeckCards).length,
       optionCount: 0,
     };
   }
 
-  const uniqueAnswers = getUniqueAnswers(deckCards);
+  const uniqueAnswers = getUniqueAnswers(validDeckCards);
   if (uniqueAnswers.length < MIN_QUIZ_UNIQUE_ANSWERS) {
     return {
       canStart: false,
@@ -237,12 +248,13 @@ export function generateQuizQuestions(
   }
 
   const shuffle = options.shuffle ?? fisherYatesShuffle;
-  const targetCards = shuffle(filterCardsByDifficulty(deckCards, filter));
+  const validDeckCards = filterValidQuizCards(deckCards);
+  const targetCards = shuffle(filterCardsByDifficulty(validDeckCards, filter));
   const maxDistractors = MAX_QUIZ_OPTIONS - 1;
 
   return targetCards.map((card): QuizQuestion => {
     const correctAnswer = card.answer.trim();
-    const distractors = collectDistractors(card, deckCards, maxDistractors, shuffle);
+    const distractors = collectDistractors(card, validDeckCards, maxDistractors, shuffle);
 
     const rawOptions: QuizOption[] = [
       {

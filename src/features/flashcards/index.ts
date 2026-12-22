@@ -92,6 +92,7 @@ export {
   QuizGenerationError,
   evaluateQuizReadiness,
   filterCardsByDifficulty,
+  filterValidQuizCards,
   fisherYatesShuffle,
   generateQuizQuestions,
   getDifficultyCounts,
