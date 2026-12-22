@@ -1,6 +1,14 @@
 export { DeckDetailScreen, type DeckDetailScreenProps } from './screens/DeckDetailScreen';
 export { FlashcardsHomeScreen } from './screens/FlashcardsHomeScreen';
 export {
+  QuizSessionScreen,
+  type QuizSessionScreenProps,
+} from './screens/QuizSessionScreen';
+export {
+  QuizSetupScreen,
+  type QuizSetupScreenProps,
+} from './screens/QuizSetupScreen';
+export {
   StudySessionScreen,
   type StudySessionScreenProps,
 } from './screens/StudySessionScreen';
@@ -16,6 +24,15 @@ export {
   type FlashcardItemCardProps,
 } from './components/FlashcardItemCard';
 export { FlashcardModuleStatus } from './components/FlashcardModuleStatus';
+export {
+  QuizOptionButton,
+  type QuizOptionButtonProps,
+  type QuizOptionVisualState,
+} from './components/QuizOptionButton';
+export {
+  QuizQuestionCard,
+  type QuizQuestionCardProps,
+} from './components/QuizQuestionCard';
 export {
   StudyCompletionCard,
   type StudyCompletionCardProps,

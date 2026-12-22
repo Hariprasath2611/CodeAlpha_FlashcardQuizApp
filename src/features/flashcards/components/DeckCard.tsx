@@ -9,6 +9,7 @@ export interface DeckCardProps {
   readonly deck: FlashcardDeck;
   readonly onOpen: (deck: FlashcardDeck) => void;
   readonly onStudy: (deck: FlashcardDeck) => void;
+  readonly onQuiz: (deck: FlashcardDeck) => void;
   readonly onEdit: (deck: FlashcardDeck) => void;
   readonly onDelete: (deck: FlashcardDeck) => void;
 }
@@ -17,7 +18,14 @@ function formatCardCount(count: number): string {
   return count === 1 ? '1 card' : `${count} cards`;
 }
 
-export function DeckCard({ deck, onOpen, onStudy, onEdit, onDelete }: DeckCardProps) {
+export function DeckCard({
+  deck,
+  onOpen,
+  onStudy,
+  onQuiz,
+  onEdit,
+  onDelete,
+}: DeckCardProps) {
   const { colors } = useTheme();
 
   return (
@@ -49,11 +57,21 @@ export function DeckCard({ deck, onOpen, onStudy, onEdit, onDelete }: DeckCardPr
       </Pressable>
 
       {deck.cardCount > 0 ? (
-        <PrimaryButton
-          label="Study Deck"
-          compact
-          onPress={() => onStudy(deck)}
-        />
+        <View style={styles.studyActions}>
+          <PrimaryButton
+            label="Study Deck"
+            compact
+            style={styles.actionButton}
+            onPress={() => onStudy(deck)}
+          />
+          <PrimaryButton
+            label="Start Quiz"
+            variant="secondary"
+            compact
+            style={styles.actionButton}
+            onPress={() => onQuiz(deck)}
+          />
+        </View>
       ) : null}
 
       <View style={[styles.actions, { borderTopColor: colors.border }]}>
@@ -98,6 +116,10 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+  },
+  studyActions: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
   },
   actions: {
     flexDirection: 'row',

@@ -11,7 +11,7 @@ import {
 } from '@/components';
 import { Radius, Spacing, Typography } from '@/constants';
 import { useAppDatabase, useTheme } from '@/hooks';
-import { getDeckRoute, getStudyDeckRoute } from '@/navigation';
+import { ROUTES, getDeckRoute, getQuizDeckRoute, getStudyDeckRoute } from '@/navigation';
 import type { CreateDeckInput, FlashcardDeck } from '@/types';
 
 import { DeckCard } from '../components/DeckCard';
@@ -110,6 +110,14 @@ export function FlashcardsHomeScreen() {
     router.push(getStudyDeckRoute(deck.id));
   };
 
+  const handleQuizDeck = (deck: FlashcardDeck) => {
+    router.push(getQuizDeckRoute(deck.id));
+  };
+
+  const handleOpenQuizSetup = () => {
+    router.push(ROUTES.QUIZ_SETUP);
+  };
+
   const moduleInfo = flashcardService.getModuleInfo();
 
   if (dbState.status === 'initializing') {
@@ -145,6 +153,13 @@ export function FlashcardsHomeScreen() {
           Create, organize, and manage persistent flashcard decks stored on your device.
         </Text>
         <PrimaryButton label="+ New Deck" onPress={handleOpenCreateModal} />
+        {decks.some((deck) => deck.cardCount > 0) ? (
+          <PrimaryButton
+            label="Start Quiz"
+            variant="secondary"
+            onPress={handleOpenQuizSetup}
+          />
+        ) : null}
       </View>
 
       {errorMessage ? (
@@ -189,6 +204,7 @@ export function FlashcardsHomeScreen() {
               deck={deck}
               onOpen={handleOpenDeck}
               onStudy={handleStudyDeck}
+              onQuiz={handleQuizDeck}
               onEdit={handleOpenEditModal}
               onDelete={handleConfirmDeleteDeck}
             />

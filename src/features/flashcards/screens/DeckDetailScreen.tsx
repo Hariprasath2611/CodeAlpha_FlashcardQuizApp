@@ -11,7 +11,7 @@ import {
 } from '@/components';
 import { Spacing, Typography } from '@/constants';
 import { useAppDatabase, useTheme } from '@/hooks';
-import { ROUTES, getStudyDeckRoute } from '@/navigation';
+import { ROUTES, getQuizDeckRoute, getStudyDeckRoute } from '@/navigation';
 import type { Flashcard, FlashcardDeck } from '@/types';
 
 import {
@@ -184,6 +184,13 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
     router.push(getStudyDeckRoute(deck.id));
   };
 
+  const handleStartQuiz = () => {
+    if (!deck || cards.length === 0) {
+      return;
+    }
+    router.push(getQuizDeckRoute(deck.id));
+  };
+
   const handleBackToDecks = () => {
     router.replace(ROUTES.FLASHCARDS);
   };
@@ -231,7 +238,19 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
 
               <View style={styles.headerActionsColumn}>
                 {cards.length > 0 ? (
-                  <PrimaryButton label="Study Deck" onPress={handleStartStudy} />
+                  <View style={styles.headerActions}>
+                    <PrimaryButton
+                      label="Study Deck"
+                      style={styles.primaryAction}
+                      onPress={handleStartStudy}
+                    />
+                    <PrimaryButton
+                      label="Start Quiz"
+                      variant="secondary"
+                      style={styles.primaryAction}
+                      onPress={handleStartQuiz}
+                    />
+                  </View>
                 ) : null}
                 <View style={styles.headerActions}>
                   <PrimaryButton

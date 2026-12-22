@@ -58,6 +58,18 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="flashcards/quiz/index"
+          options={{
+            title: 'Quiz Setup',
+          }}
+        />
+        <Stack.Screen
+          name="flashcards/quiz/[deckId]"
+          options={{
+            title: 'Quiz',
+          }}
+        />
+        <Stack.Screen
           name="+not-found"
           options={{
             title: 'Not Found',
