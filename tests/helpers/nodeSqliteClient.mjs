@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 
 export function createNodeSqliteClient(databasePath = ':memory:') {
   const database = new DatabaseSync(databasePath);
-  let transactionDepth = 0;
+  let transactionQueue = Promise.resolve();
 
   return {
     rawDatabase: database,
@@ -34,35 +34,36 @@ export function createNodeSqliteClient(databasePath = ':memory:') {
       return row ?? null;
     },
 
-    async withTransaction(task) {
-      if (transactionDepth > 0) {
-        transactionDepth += 1;
+    withTransaction(task) {
+      const executeTransaction = async () => {
+        database.exec('BEGIN TRANSACTION;');
         try {
-          return await task();
-        } finally {
-          transactionDepth -= 1;
+          const result = await task();
+          database.exec('COMMIT;');
+          return result;
+        } catch (error) {
+          try {
+            database.exec('ROLLBACK;');
+          } catch {
+            // Preserve original error.
+          }
+          throw error;
         }
-      }
+      };
 
-      transactionDepth = 1;
-      database.exec('BEGIN TRANSACTION;');
-      try {
-        const result = await task();
-        database.exec('COMMIT;');
-        return result;
-      } catch (error) {
-        try {
-          database.exec('ROLLBACK;');
-        } catch {
-          // Preserve original error.
-        }
-        throw error;
-      } finally {
-        transactionDepth = 0;
-      }
+      const nextTransaction = transactionQueue.then(
+        executeTransaction,
+        executeTransaction
+      );
+      transactionQueue = nextTransaction.then(
+        () => undefined,
+        () => undefined
+      );
+      return nextTransaction;
     },
 
     async close() {
+      await transactionQueue;
       database.close();
     },
   };
