@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Stack, useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
@@ -20,14 +20,11 @@ import {
 } from '../components/FlashcardFormModal';
 import { FlashcardItemCard } from '../components/FlashcardItemCard';
 import { toUserErrorMessage } from '../services/errorMessages';
+import { formatCardCount } from '../services/formatting';
 import { getFlashcardPersistenceServices } from '../services/persistence';
 
 export interface DeckDetailScreenProps {
   readonly deckId: string;
-}
-
-function formatCardCount(count: number): string {
-  return count === 1 ? '1 card' : `${count} cards`;
 }
 
 export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
@@ -43,44 +40,82 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
   const [formVisible, setFormVisible] = useState(false);
   const [editingCard, setEditingCard] = useState<Flashcard | null>(null);
 
-  const loadDeckAndCards = useCallback(async () => {
-    setLoading(true);
-    setErrorMessage(null);
-    setNotFound(false);
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+  const loadedDeckIdRef = useRef<string | null>(null);
+  const isDeletingRef = useRef(false);
 
-    if (deckId.trim().length === 0) {
-      setDeck(null);
-      setCards([]);
-      setNotFound(true);
-      setLoading(false);
-      return;
-    }
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-    try {
-      const services = await getFlashcardPersistenceServices();
-      const loadedDeck = await services.deckService.getDeckById(deckId);
+  const loadDeckAndCards = useCallback(
+    async (showSpinner = false) => {
+      const requestId = requestIdRef.current + 1;
+      requestIdRef.current = requestId;
+      const normalizedDeckId = deckId.trim();
 
-      if (!loadedDeck) {
-        setDeck(null);
-        setCards([]);
-        setNotFound(true);
+      if (normalizedDeckId.length === 0) {
+        if (mountedRef.current && requestId === requestIdRef.current) {
+          loadedDeckIdRef.current = null;
+          setDeck(null);
+          setCards([]);
+          setNotFound(true);
+          setLoading(false);
+        }
         return;
       }
 
-      const loadedCards = await services.flashcardService.getCardsByDeckId(loadedDeck.id);
-      setDeck(loadedDeck);
-      setCards(loadedCards);
-    } catch (error: unknown) {
-      setErrorMessage(toUserErrorMessage(error, 'Failed to load flashcards.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [deckId]);
+      if (showSpinner || loadedDeckIdRef.current !== normalizedDeckId) {
+        setLoading(true);
+      }
+      setErrorMessage(null);
+      setNotFound(false);
+
+      try {
+        const services = await getFlashcardPersistenceServices();
+        const loadedDeck = await services.deckService.getDeckById(normalizedDeckId);
+
+        if (!mountedRef.current || requestId !== requestIdRef.current) {
+          return;
+        }
+
+        if (!loadedDeck) {
+          loadedDeckIdRef.current = null;
+          setDeck(null);
+          setCards([]);
+          setNotFound(true);
+          return;
+        }
+
+        const loadedCards = await services.flashcardService.getCardsByDeckId(loadedDeck.id);
+        if (!mountedRef.current || requestId !== requestIdRef.current) {
+          return;
+        }
+
+        loadedDeckIdRef.current = loadedDeck.id;
+        setDeck(loadedDeck);
+        setCards(loadedCards);
+      } catch (error: unknown) {
+        if (mountedRef.current && requestId === requestIdRef.current) {
+          setErrorMessage(toUserErrorMessage(error, 'Failed to load flashcards.'));
+        }
+      } finally {
+        if (mountedRef.current && requestId === requestIdRef.current) {
+          setLoading(false);
+        }
+      }
+    },
+    [deckId]
+  );
 
   useFocusEffect(
     useCallback(() => {
       if (dbState.status === 'ready') {
-        void loadDeckAndCards();
+        void loadDeckAndCards(false);
       }
     }, [dbState.status, loadDeckAndCards])
   );
@@ -118,26 +153,36 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
       });
     }
 
-    await loadDeckAndCards();
+    await loadDeckAndCards(false);
   };
 
   const handleConfirmDeleteCard = (card: Flashcard) => {
+    if (isDeletingRef.current) {
+      return;
+    }
+
     Alert.alert('Delete flashcard?', 'This flashcard will be permanently removed.', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
+          if (isDeletingRef.current) {
+            return;
+          }
+          isDeletingRef.current = true;
           void (async () => {
             try {
               const services = await getFlashcardPersistenceServices();
               await services.flashcardService.deleteCard(card.id);
-              await loadDeckAndCards();
+              await loadDeckAndCards(false);
             } catch (error: unknown) {
               Alert.alert(
                 'Delete failed',
                 toUserErrorMessage(error, 'Could not delete flashcard.')
               );
+            } finally {
+              isDeletingRef.current = false;
             }
           })();
         },
@@ -146,7 +191,7 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
   };
 
   const handleConfirmDeleteAllCards = () => {
-    if (!deck || cards.length === 0) {
+    if (!deck || cards.length === 0 || isDeletingRef.current) {
       return;
     }
 
@@ -159,16 +204,22 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
           text: 'Delete All',
           style: 'destructive',
           onPress: () => {
+            if (isDeletingRef.current) {
+              return;
+            }
+            isDeletingRef.current = true;
             void (async () => {
               try {
                 const services = await getFlashcardPersistenceServices();
                 await services.flashcardService.deleteCardsByDeckId(deck.id);
-                await loadDeckAndCards();
+                await loadDeckAndCards(false);
               } catch (error: unknown) {
                 Alert.alert(
                   'Delete failed',
                   toUserErrorMessage(error, 'Could not delete flashcards.')
                 );
+              } finally {
+                isDeletingRef.current = false;
               }
             })();
           },
@@ -200,7 +251,7 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
       <Stack.Screen options={{ title: deck?.title ?? 'Deck' }} />
 
       {dbState.status === 'initializing' || (dbState.status === 'ready' && loading) ? (
-        <ScreenContainer contentStyle={styles.centered}>
+        <ScreenContainer contentStyle={styles.loadingCentered}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={[Typography.body, { color: colors.textSecondary }]}>
             Loading deck flashcards...
@@ -286,7 +337,7 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
                 variant="secondary"
                 compact
                 onPress={() => {
-                  void loadDeckAndCards();
+                  void loadDeckAndCards(true);
                 }}
               />
             </SurfaceCard>
@@ -325,10 +376,14 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  centered: {
+  loadingCentered: {
     justifyContent: 'center',
     alignItems: 'center',
     gap: Spacing.md,
+  },
+  centered: {
+    justifyContent: 'center',
+    gap: Spacing.lg,
   },
   header: {
     gap: Spacing.md,

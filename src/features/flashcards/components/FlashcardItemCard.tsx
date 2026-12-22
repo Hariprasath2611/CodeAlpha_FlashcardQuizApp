@@ -43,18 +43,22 @@ export function FlashcardItemCard({ card, onEdit, onDelete }: FlashcardItemCardP
         </View>
       </View>
 
-      <Text style={[Typography.bodyStrong, { color: colors.text }]}>{card.question}</Text>
+      <Text style={[Typography.bodyStrong, styles.wrappingText, { color: colors.text }]}>
+        {card.question}
+      </Text>
 
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
       <View style={styles.section}>
         <Text style={[Typography.label, { color: colors.textMuted }]}>ANSWER</Text>
-        <Text style={[Typography.body, { color: colors.textSecondary }]}>{card.answer}</Text>
+        <Text style={[Typography.body, styles.wrappingText, { color: colors.textSecondary }]}>
+          {card.answer}
+        </Text>
       </View>
 
       {card.hint ? (
         <View style={[styles.hintBox, { backgroundColor: colors.surfaceMuted }]}>
-          <Text style={[Typography.caption, { color: colors.textMuted }]}>
+          <Text style={[Typography.caption, styles.wrappingText, { color: colors.textMuted }]}>
             Hint: {card.hint}
           </Text>
         </View>
@@ -63,6 +67,7 @@ export function FlashcardItemCard({ card, onEdit, onDelete }: FlashcardItemCardP
       <View style={[styles.actions, { borderTopColor: colors.border }]}>
         <PrimaryButton
           label="Edit"
+          accessibilityLabel={`Edit flashcard ${card.question}`}
           variant="secondary"
           compact
           style={styles.actionButton}
@@ -70,6 +75,7 @@ export function FlashcardItemCard({ card, onEdit, onDelete }: FlashcardItemCardP
         />
         <PrimaryButton
           label="Delete"
+          accessibilityLabel={`Delete flashcard ${card.question}`}
           variant="danger"
           compact
           style={styles.actionButton}
@@ -101,6 +107,9 @@ const styles = StyleSheet.create({
   },
   section: {
     gap: Spacing.xs,
+  },
+  wrappingText: {
+    flexShrink: 1,
   },
   hintBox: {
     borderRadius: Radius.sm,

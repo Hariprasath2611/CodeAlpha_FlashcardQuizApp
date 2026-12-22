@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -34,6 +34,7 @@ export function DeckFormModal({
   const [description, setDescription] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     if (visible) {
@@ -41,15 +42,21 @@ export function DeckFormModal({
       setDescription(editingDeck?.description ?? '');
       setErrorMessage(null);
       setSaving(false);
+      isSubmittingRef.current = false;
     }
   }, [visible, editingDeck]);
 
   const handleSave = async () => {
+    if (isSubmittingRef.current) {
+      return;
+    }
+
     if (title.trim().length === 0) {
       setErrorMessage('Deck title is required.');
       return;
     }
 
+    isSubmittingRef.current = true;
     setErrorMessage(null);
     setSaving(true);
     try {
@@ -61,6 +68,7 @@ export function DeckFormModal({
     } catch (error: unknown) {
       setErrorMessage(toUserErrorMessage(error, 'Could not save deck.'));
     } finally {
+      isSubmittingRef.current = false;
       setSaving(false);
     }
   };
@@ -86,7 +94,12 @@ export function DeckFormModal({
               label="Deck title"
               placeholder="e.g., React Native Fundamentals"
               value={title}
-              onChangeText={setTitle}
+              onChangeText={(next) => {
+                setTitle(next);
+                if (errorMessage) {
+                  setErrorMessage(null);
+                }
+              }}
               maxLength={80}
               editable={!saving}
               autoFocus
@@ -96,7 +109,12 @@ export function DeckFormModal({
               label="Description (optional)"
               placeholder="Short summary of what this deck covers"
               value={description}
-              onChangeText={setDescription}
+              onChangeText={(next) => {
+                setDescription(next);
+                if (errorMessage) {
+                  setErrorMessage(null);
+                }
+              }}
               maxLength={300}
               multiline
               editable={!saving}

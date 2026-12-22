@@ -5,6 +5,8 @@ import { Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks';
 import type { FlashcardDeck } from '@/types';
 
+import { formatCardCount } from '../services/formatting';
+
 export interface DeckCardProps {
   readonly deck: FlashcardDeck;
   readonly onOpen: (deck: FlashcardDeck) => void;
@@ -12,10 +14,6 @@ export interface DeckCardProps {
   readonly onQuiz: (deck: FlashcardDeck) => void;
   readonly onEdit: (deck: FlashcardDeck) => void;
   readonly onDelete: (deck: FlashcardDeck) => void;
-}
-
-function formatCardCount(count: number): string {
-  return count === 1 ? '1 card' : `${count} cards`;
 }
 
 export function DeckCard({

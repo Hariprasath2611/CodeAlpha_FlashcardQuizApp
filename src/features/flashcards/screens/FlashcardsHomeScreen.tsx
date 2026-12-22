@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
@@ -32,24 +32,49 @@ export function FlashcardsHomeScreen() {
   const [formVisible, setFormVisible] = useState(false);
   const [editingDeck, setEditingDeck] = useState<FlashcardDeck | null>(null);
 
-  const loadDecks = useCallback(async () => {
-    setLoading(true);
+  const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
+  const hasLoadedOnceRef = useRef(false);
+  const isDeletingRef = useRef(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const loadDecks = useCallback(async (showSpinner = false) => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
+
+    if (showSpinner || !hasLoadedOnceRef.current) {
+      setLoading(true);
+    }
     setErrorMessage(null);
+
     try {
       const services = await getFlashcardPersistenceServices();
       const loadedDecks = await services.deckService.getAllDecks();
-      setDecks(loadedDecks);
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setDecks(loadedDecks);
+        hasLoadedOnceRef.current = true;
+      }
     } catch (error: unknown) {
-      setErrorMessage(toUserErrorMessage(error, 'Failed to load decks.'));
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setErrorMessage(toUserErrorMessage(error, 'Failed to load decks.'));
+      }
     } finally {
-      setLoading(false);
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useFocusEffect(
     useCallback(() => {
       if (dbState.status === 'ready') {
-        void loadDecks();
+        void loadDecks(false);
       }
     }, [dbState.status, loadDecks])
   );
@@ -71,10 +96,14 @@ export function FlashcardsHomeScreen() {
     } else {
       await services.deckService.createDeck(input);
     }
-    await loadDecks();
+    await loadDecks(false);
   };
 
   const handleConfirmDeleteDeck = (deck: FlashcardDeck) => {
+    if (isDeletingRef.current) {
+      return;
+    }
+
     const cardNotice =
       deck.cardCount === 0
         ? 'This deck is currently empty.'
@@ -88,13 +117,19 @@ export function FlashcardsHomeScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
+          if (isDeletingRef.current) {
+            return;
+          }
+          isDeletingRef.current = true;
           void (async () => {
             try {
               const services = await getFlashcardPersistenceServices();
               await services.deckService.deleteDeck(deck.id);
-              await loadDecks();
+              await loadDecks(false);
             } catch (error: unknown) {
               Alert.alert('Delete failed', toUserErrorMessage(error, 'Could not delete deck.'));
+            } finally {
+              isDeletingRef.current = false;
             }
           })();
         },
@@ -176,7 +211,7 @@ export function FlashcardsHomeScreen() {
             variant="secondary"
             compact
             onPress={() => {
-              void loadDecks();
+              void loadDecks(true);
             }}
           />
         </SurfaceCard>

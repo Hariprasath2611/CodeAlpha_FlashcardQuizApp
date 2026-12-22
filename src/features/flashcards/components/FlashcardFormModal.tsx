@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -50,6 +50,7 @@ export function FlashcardFormModal({
   const [difficulty, setDifficulty] = useState<FlashcardDifficulty>('medium');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const isSubmittingRef = useRef(false);
 
   useEffect(() => {
     if (visible) {
@@ -59,10 +60,15 @@ export function FlashcardFormModal({
       setDifficulty(editingCard?.difficulty ?? 'medium');
       setErrorMessage(null);
       setSaving(false);
+      isSubmittingRef.current = false;
     }
   }, [visible, editingCard]);
 
   const handleSave = async () => {
+    if (isSubmittingRef.current) {
+      return;
+    }
+
     if (question.trim().length === 0) {
       setErrorMessage('Question cannot be empty.');
       return;
@@ -72,6 +78,7 @@ export function FlashcardFormModal({
       return;
     }
 
+    isSubmittingRef.current = true;
     setErrorMessage(null);
     setSaving(true);
     try {
@@ -85,6 +92,7 @@ export function FlashcardFormModal({
     } catch (error: unknown) {
       setErrorMessage(toUserErrorMessage(error, 'Could not save flashcard.'));
     } finally {
+      isSubmittingRef.current = false;
       setSaving(false);
     }
   };
@@ -110,7 +118,12 @@ export function FlashcardFormModal({
               label="Question"
               placeholder="Enter the prompt or question"
               value={question}
-              onChangeText={setQuestion}
+              onChangeText={(next) => {
+                setQuestion(next);
+                if (errorMessage) {
+                  setErrorMessage(null);
+                }
+              }}
               multiline
               editable={!saving}
               autoFocus
@@ -120,7 +133,12 @@ export function FlashcardFormModal({
               label="Answer"
               placeholder="Enter the expected answer"
               value={answer}
-              onChangeText={setAnswer}
+              onChangeText={(next) => {
+                setAnswer(next);
+                if (errorMessage) {
+                  setErrorMessage(null);
+                }
+              }}
               multiline
               editable={!saving}
             />
