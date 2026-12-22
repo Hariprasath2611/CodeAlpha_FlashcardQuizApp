@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Radius, Spacing } from '@/constants';
 import { useTheme } from '@/hooks';
 
 export interface SurfaceCardProps {
   readonly children: ReactNode;
-  readonly style?: ViewStyle;
+  readonly style?: StyleProp<ViewStyle>;
 }
 
 export function SurfaceCard({ children, style }: SurfaceCardProps) {

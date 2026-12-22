@@ -6,6 +6,7 @@ import { Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks';
 import { ROUTES, getDeckRoute } from '@/navigation';
 
+import { QuizFeedbackCard } from '../components/QuizFeedbackCard';
 import {
   QuizOptionButton,
   type QuizOptionVisualState,
@@ -39,8 +40,10 @@ export function QuizSessionScreen({
     session,
     currentQuestion,
     submission,
+    progress,
     selectOption,
     submitAnswer,
+    nextQuestion,
     reload,
   } = useQuizSession(deckId, difficultyFilter);
 
@@ -157,11 +160,20 @@ export function QuizSessionScreen({
             })}
           </View>
 
-          <PrimaryButton
-            label="Submit Answer"
-            disabled={!session.selectedOptionId || Boolean(submission)}
-            onPress={submitAnswer}
-          />
+          {submission ? <QuizFeedbackCard submission={submission} /> : null}
+
+          {submission ? (
+            <PrimaryButton
+              label={progress?.isLastQuestion ? 'View Results' : 'Next Question'}
+              onPress={nextQuestion}
+            />
+          ) : (
+            <PrimaryButton
+              label="Submit Answer"
+              disabled={!session.selectedOptionId}
+              onPress={submitAnswer}
+            />
+          )}
         </ScreenContainer>
       ) : null}
     </>

@@ -25,6 +25,10 @@ export {
 } from './components/FlashcardItemCard';
 export { FlashcardModuleStatus } from './components/FlashcardModuleStatus';
 export {
+  QuizFeedbackCard,
+  type QuizFeedbackCardProps,
+} from './components/QuizFeedbackCard';
+export {
   QuizOptionButton,
   type QuizOptionButtonProps,
   type QuizOptionVisualState,
