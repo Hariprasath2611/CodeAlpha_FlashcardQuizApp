@@ -1,4 +1,14 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { Radius, Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks';
@@ -9,7 +19,10 @@ import type { StudyCardSide } from '../services/studySession';
 export interface StudyFlashcardProps {
   readonly card: Flashcard;
   readonly side: StudyCardSide;
+  readonly onFlip?: () => void;
 }
+
+const FLIP_DURATION_MS = 280;
 
 const DIFFICULTY_LABELS: Record<FlashcardDifficulty, string> = {
   easy: 'Easy',
@@ -17,9 +30,94 @@ const DIFFICULTY_LABELS: Record<FlashcardDifficulty, string> = {
   hard: 'Hard',
 };
 
-export function StudyFlashcard({ card, side }: StudyFlashcardProps) {
+export function StudyFlashcard({ card, side, onFlip }: StudyFlashcardProps) {
   const { colors } = useTheme();
   const isAnswer = side === 'answer';
+
+  const flipProgress = useRef(new Animated.Value(isAnswer ? 1 : 0)).current;
+  const previousCardIdRef = useRef(card.id);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (active) {
+          setReduceMotion(enabled);
+        }
+      })
+      .catch(() => {
+        // Ignore platform query errors and keep default animation behavior.
+      });
+
+    const subscription = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      (enabled) => {
+        setReduceMotion(enabled);
+      }
+    );
+
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    const targetValue = isAnswer ? 1 : 0;
+
+    if (previousCardIdRef.current !== card.id) {
+      previousCardIdRef.current = card.id;
+      flipProgress.stopAnimation();
+      flipProgress.setValue(targetValue);
+      return;
+    }
+
+    if (reduceMotion) {
+      flipProgress.stopAnimation();
+      flipProgress.setValue(targetValue);
+      return;
+    }
+
+    Animated.timing(flipProgress, {
+      toValue: targetValue,
+      duration: FLIP_DURATION_MS,
+      easing: Easing.inOut(Easing.ease),
+      useNativeDriver: true,
+    }).start();
+  }, [card.id, flipProgress, isAnswer, reduceMotion]);
+
+  const frontAnimatedStyle = {
+    opacity: flipProgress.interpolate({
+      inputRange: [0, 0.49, 0.5, 1],
+      outputRange: [1, 1, 0, 0],
+    }),
+    transform: [
+      { perspective: 1000 },
+      {
+        rotateY: flipProgress.interpolate({
+          inputRange: [0, 1],
+          outputRange: ['0deg', '180deg'],
+        }),
+      },
+    ],
+  };
+
+  const backAnimatedStyle = {
+    opacity: flipProgress.interpolate({
+      inputRange: [0, 0.5, 0.51, 1],
+      outputRange: [0, 0, 1, 1],
+    }),
+    transform: [
+      { perspective: 1000 },
+      {
+        rotateY: flipProgress.interpolate({
+          inputRange: [0, 1],
+          outputRange: ['180deg', '360deg'],
+        }),
+      },
+    ],
+  };
 
   const difficultyColors = (() => {
     switch (card.difficulty) {
@@ -34,61 +132,112 @@ export function StudyFlashcard({ card, side }: StudyFlashcardProps) {
   })();
 
   return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: isAnswer ? colors.primarySoft : colors.surface,
-          borderColor: isAnswer ? colors.primary : colors.border,
-        },
-      ]}
+    <Pressable
+      accessibilityRole="button"
       accessibilityLabel={
-        isAnswer ? `Answer: ${card.answer}` : `Question: ${card.question}`
-      }>
-      <View style={styles.headerRow}>
-        <Text
-          style={[
-            Typography.label,
-            { color: isAnswer ? colors.primarySoftText : colors.textMuted },
-          ]}>
-          {isAnswer ? 'ANSWER' : 'QUESTION'}
-        </Text>
-        <View style={[styles.difficultyBadge, { backgroundColor: difficultyColors.bg }]}>
-          <Text style={[Typography.label, { color: difficultyColors.text }]}>
-            {DIFFICULTY_LABELS[card.difficulty].toUpperCase()}
-          </Text>
+        isAnswer
+          ? `Answer side: ${card.answer}. Tap to hide answer.`
+          : `Question side: ${card.question}. Tap to show answer.`
+      }
+      onPress={onFlip}
+      style={styles.container}>
+      <Animated.View
+        pointerEvents={isAnswer ? 'none' : 'auto'}
+        style={[
+          styles.face,
+          frontAnimatedStyle,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
+        ]}>
+        <View style={styles.headerRow}>
+          <Text style={[Typography.label, { color: colors.textMuted }]}>QUESTION</Text>
+          <View style={[styles.difficultyBadge, { backgroundColor: difficultyColors.bg }]}>
+            <Text style={[Typography.label, { color: difficultyColors.text }]}>
+              {DIFFICULTY_LABELS[card.difficulty].toUpperCase()}
+            </Text>
+          </View>
         </View>
-      </View>
 
-      <ScrollView
-        style={styles.bodyScroll}
-        contentContainerStyle={styles.bodyContent}
-        nestedScrollEnabled
-        showsVerticalScrollIndicator>
-        <Text style={[styles.cardText, { color: colors.text }]}>
-          {isAnswer ? card.answer : card.question}
+        <ScrollView
+          style={styles.bodyScroll}
+          contentContainerStyle={styles.bodyContent}
+          nestedScrollEnabled
+          showsVerticalScrollIndicator>
+          <Text style={[styles.cardText, { color: colors.text }]}>{card.question}</Text>
+        </ScrollView>
+
+        {card.hint ? (
+          <View style={[styles.hintBox, { backgroundColor: colors.surfaceMuted }]}>
+            <Text style={[Typography.caption, { color: colors.textSecondary }]}>
+              Hint: {card.hint}
+            </Text>
+          </View>
+        ) : null}
+
+        <Text style={[Typography.caption, styles.flipHint, { color: colors.textMuted }]}>
+          Tap card to reveal answer
         </Text>
-      </ScrollView>
+      </Animated.View>
 
-      {!isAnswer && card.hint ? (
-        <View style={[styles.hintBox, { backgroundColor: colors.surfaceMuted }]}>
-          <Text style={[Typography.caption, { color: colors.textSecondary }]}>
-            Hint: {card.hint}
-          </Text>
+      <Animated.View
+        pointerEvents={isAnswer ? 'auto' : 'none'}
+        style={[
+          styles.face,
+          styles.backFace,
+          backAnimatedStyle,
+          {
+            backgroundColor: colors.primarySoft,
+            borderColor: colors.primary,
+          },
+        ]}>
+        <View style={styles.headerRow}>
+          <Text style={[Typography.label, { color: colors.primarySoftText }]}>ANSWER</Text>
+          <View style={[styles.difficultyBadge, { backgroundColor: difficultyColors.bg }]}>
+            <Text style={[Typography.label, { color: difficultyColors.text }]}>
+              {DIFFICULTY_LABELS[card.difficulty].toUpperCase()}
+            </Text>
+          </View>
         </View>
-      ) : null}
-    </View>
+
+        <ScrollView
+          style={styles.bodyScroll}
+          contentContainerStyle={styles.bodyContent}
+          nestedScrollEnabled
+          showsVerticalScrollIndicator>
+          <Text style={[styles.cardText, { color: colors.text }]}>{card.answer}</Text>
+        </ScrollView>
+
+        <Text style={[Typography.caption, styles.flipHint, { color: colors.primarySoftText }]}>
+          Tap card to return to question
+        </Text>
+      </Animated.View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
-    minHeight: 280,
+  container: {
+    minHeight: 300,
+    maxHeight: 420,
+    position: 'relative',
+  },
+  face: {
+    minHeight: 300,
     maxHeight: 420,
     borderRadius: Radius.xl,
     borderWidth: 1,
     padding: Spacing.xl,
     gap: Spacing.md,
+    backfaceVisibility: 'hidden',
+  },
+  backFace: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
   headerRow: {
     flexDirection: 'row',
@@ -119,5 +268,8 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.md,
     paddingVertical: Spacing.sm,
+  },
+  flipHint: {
+    textAlign: 'center',
   },
 });

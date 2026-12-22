@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { EmptyState, ScreenContainer, StatusBadge } from '@/components';
+import { EmptyState, PrimaryButton, ScreenContainer, StatusBadge } from '@/components';
 import { Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks';
 import { ROUTES, getDeckRoute } from '@/navigation';
@@ -25,6 +25,9 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
     deck,
     session,
     currentCard,
+    showAnswer,
+    hideAnswer,
+    toggleSide,
     reload,
   } = useStudySession(deckId);
 
@@ -101,7 +104,17 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
             </Text>
           </View>
 
-          <StudyFlashcard card={currentCard} side={session.side} />
+          <StudyFlashcard
+            card={currentCard}
+            side={session.side}
+            onFlip={toggleSide}
+          />
+
+          <PrimaryButton
+            label={session.side === 'answer' ? 'Hide Answer' : 'Show Answer'}
+            variant={session.side === 'answer' ? 'secondary' : 'primary'}
+            onPress={session.side === 'answer' ? hideAnswer : showAnswer}
+          />
         </ScreenContainer>
       ) : null}
     </>
