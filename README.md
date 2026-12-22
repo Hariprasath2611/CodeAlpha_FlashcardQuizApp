@@ -4,6 +4,7 @@ A React Native + Expo + TypeScript mobile study app built for the **CodeAlpha Ap
 
 - **Day 1**: Project initialization, Expo Router navigation, strict TypeScript, feature-based architecture, error boundary, and unit test setup.
 - **Day 2**: Persistent SQLite storage (`expo-sqlite`), deck & flashcard repositories, validated CRUD services, full deck and flashcard CRUD screens, and real SQLite integration tests.
+- **Day 3**: Interactive flashcard study experience with animated card flipping, Show/Hide Answer toggle, Previous/Next navigation with boundary handling, progress tracking, empty/deleted-card safety, and study completion/restart flow.
 
 ## Tech Stack
 
@@ -27,7 +28,9 @@ CodeAlpha_FlashcardQuizApp/
 │   │   ├── index.tsx                       # Entry screen (Flashcard Quiz)
 │   │   └── flashcards/
 │   │       ├── index.tsx                   # Decks list route
-│   │       └── [deckId].tsx                # Deck detail & flashcards route
+│   │       ├── [deckId].tsx                # Deck detail & flashcards route
+│   │       └── study/
+│   │           └── [deckId].tsx            # Interactive study session route (Day 3)
 │   ├── components/                         # Shared reusable UI primitives
 │   │   ├── EmptyState.tsx
 │   │   ├── PrimaryButton.tsx
@@ -62,15 +65,23 @@ CodeAlpha_FlashcardQuizApp/
 │   │       │   ├── DeckFormModal.tsx
 │   │       │   ├── FlashcardFormModal.tsx
 │   │       │   ├── FlashcardItemCard.tsx
-│   │       │   └── FlashcardModuleStatus.tsx
+│   │       │   ├── FlashcardModuleStatus.tsx
+│   │       │   ├── StudyCompletionCard.tsx
+│   │       │   ├── StudyControls.tsx
+│   │       │   ├── StudyFlashcard.tsx
+│   │       │   └── StudyProgressBar.tsx
+│   │       ├── hooks/
+│   │       │   └── useStudySession.ts
 │   │       ├── screens/
 │   │       │   ├── DeckDetailScreen.tsx
-│   │       │   └── FlashcardsHomeScreen.tsx
+│   │       │   ├── FlashcardsHomeScreen.tsx
+│   │       │   └── StudySessionScreen.tsx
 │   │       ├── services/
 │   │       │   ├── deckService.ts
 │   │       │   ├── errorMessages.ts
 │   │       │   ├── flashcardService.ts
-│   │       │   └── persistence.ts
+│   │       │   ├── persistence.ts
+│   │       │   └── studySession.ts
 │   │       ├── types.ts
 │   │       └── index.ts
 │   ├── hooks/
@@ -102,6 +113,7 @@ CodeAlpha_FlashcardQuizApp/
 │   ├── migrations.test.mjs
 │   ├── register-ts.mjs
 │   ├── sqlitePersistence.test.mjs
+│   ├── studySession.test.mjs
 │   └── README.md
 ├── app.json
 ├── package.json
@@ -109,37 +121,32 @@ CodeAlpha_FlashcardQuizApp/
 └── README.md
 ```
 
-## SQLite Architecture & Initialization
+## Architecture & Data Flow
 
-- **`src/database/sqliteClient.ts`**: Adapts `expo-sqlite` (`SQLiteDatabase`) to the `DatabaseClient` interface (`execute`, `run`, `query`, `queryOne`, `withTransaction`, `close`). Supports nested transaction participation cleanly.
-- **`src/database/database.ts`**: Safe singleton `initializeDatabase()` that:
-  - Opens `flashcard_quiz.db` lazily via dynamic `import('./sqliteClient')` so Node.js tests stay decoupled from native modules.
-  - Deduplicates concurrent initialization requests.
-  - Enables `PRAGMA foreign_keys = ON`.
-  - Runs pending migrations tracked via `PRAGMA user_version` inside transactions without destructive resets.
-  - Captures failures cleanly (`DatabaseInitializationError`) and allows retry via `useAppDatabase()`.
-- **`src/database/errors.ts`**: Typed errors (`DatabaseNotConfiguredError`, `DatabaseInitializationError`, `EntityNotFoundError`, `DuplicateEntityError`).
+- **Database layer (`src/database/`)**: `expo-sqlite` adapted behind `DatabaseClient` with singleton initialization, `PRAGMA foreign_keys = ON`, transactional `PRAGMA user_version` migrations, parameterized repositories (`sqliteDeckRepository`, `sqliteFlashcardRepository`), and typed errors.
+- **Service layer (`src/features/flashcards/services/`)**:
+  - `deckService.ts` and `flashcardService.ts` validate inputs and delegate to SQLite repositories via `persistence.ts`.
+  - `studySession.ts` provides a pure, immutable study-session state machine (question/answer side, boundary-clamped index navigation, side reset on card change, progress percentage, empty/deleted-card reconciliation, completion, and restart) decoupled from React Native and SQLite.
+- **Hook layer (`src/features/flashcards/hooks/useStudySession.ts`)**: Loads deck and flashcards from SQLite via `getFlashcardPersistenceServices()`, reconciles updates safely on screen focus, and exposes clean UI state and actions.
+- **UI layer**: Zero raw SQL inside routes, screens, or components.
 
-## Repository Responsibilities
+## Features Implemented
 
-- **`sqliteDeckRepository`**: Parameterized CRUD for `decks` with live `COUNT(f.id)` card counts, case-insensitive duplicate title checks, transactional updates/deletes, and automatic cascade delete of child flashcards via foreign-key constraint.
-- **`sqliteFlashcardRepository`**: Parameterized CRUD for `flashcards` plus `deleteCardsByDeckId`, validating deck existence inside transactions, updating parent deck `updated_at` timestamps atomically, and preserving or clearing optional `hint` values accurately.
+### Day 2 — Deck & Flashcard CRUD
+- Create, edit, list (with live card counts), and delete decks with cascade confirmation.
+- Create, edit, list, delete individual flashcards, and clear all cards in a deck.
+- Difficulty badges (`Easy`, `Medium`, `Hard`) and optional hints.
+- Full loading, empty, missing-record, and error retry states.
 
-## Day 2 CRUD Features
-
-- **Deck management** (`FlashcardsHomeScreen`):
-  - Displays all saved decks with card counts.
-  - Add new deck (`DeckFormModal`) with title and optional description.
-  - Edit existing deck details with inline validation and duplicate detection.
-  - Delete deck with confirmation alert stating how many flashcards will also be removed.
-- **Flashcard management** (`DeckDetailScreen`):
-  - Displays flashcards belonging to the selected deck.
-  - Add flashcard (`FlashcardFormModal`) with question, answer, difficulty (`Easy`, `Medium`, `Hard`), and optional hint.
-  - Edit existing flashcard details.
-  - Delete single flashcard or clear all flashcards in a deck with confirmation alerts.
-  - Loading, empty, missing-deck, and recoverable error states throughout.
-
-No raw SQL exists inside UI screens. Interactive card flipping, quiz mode, and scoring are intentionally excluded from Day 2.
+### Day 3 — Interactive Flashcard Study Experience
+- Launch study mode from either the deck list (**Study Deck**) or deck detail screen (**Study Deck**) when a deck has cards.
+- **StudyFlashcard**: Displays question on front (with optional hint) and answer on reverse, supports smooth 3D card flip using React Native `Animated` (`useNativeDriver: true`, respects OS reduce-motion preference), scrollable content for long questions/answers, and instant side reset when switching cards so the next answer never flashes.
+- **Show Answer / Hide Answer** explicit button synced with tap-to-flip.
+- **StudyControls**: **Previous Card** (disabled on first card), **Next Card**, and **Finish Study** on the final card with strict boundary clamping.
+- **StudyProgressBar**: Displays `Card X of Y`, percentage, and accessible horizontal progress bar.
+- **StudyCompletionCard**: Clean completion state with **Study Again** and **Back to Deck** actions.
+- Safe handling for empty decks, deleted/unavailable cards, loading, and database errors.
+- **Out of scope (Day 4+)**: Quiz scoring, right/wrong grading, quiz statistics, and additional quiz modes.
 
 ## Commands
 
@@ -153,15 +160,19 @@ npx expo install --check             # Verify Expo SDK dependency compatibility
 npx expo export --platform android   # Verify Android Hermes bundle export
 ```
 
-## Physical Android Verification Checklist (Expo Go)
+## Day 3 Testing Checklist (Physical Android / Expo Go)
 
-1. Ensure **Expo Go** on your Android phone supports **Expo SDK 58**.
-2. Run `npx expo start` and scan the QR code in Expo Go.
-3. Verify the **Flashcard Quiz** entry screen launches and tap **Manage Flashcard Decks**.
-4. Verify the empty state displays cleanly on first run.
-5. Create a new deck (and try creating a duplicate title to verify validation feedback).
-6. Open the deck, add flashcards with `Easy`, `Medium`, and `Hard` difficulties (with and without hints).
-7. Edit a flashcard (change question, answer, difficulty, or hint) and verify updates.
-8. Close Expo Go completely, reopen the app, and verify all decks and flashcards persist.
-9. Delete a single flashcard, then return to the deck list and verify the card count updated.
-10. Edit the deck title/description, then delete the deck and confirm the deletion alert works and data is removed.
+1. Ensure **Expo Go** supports **Expo SDK 58**.
+2. Run `npx expo start` and scan the QR code on your Android phone.
+3. Open a deck containing 2+ flashcards (include one long question or answer and one card with a hint) and tap **Study Deck**.
+4. Confirm Card 1 starts on the **QUESTION** side, displays `Card 1 of N`, and **Previous Card** is disabled.
+5. Tap **Show Answer** (and try tapping the card directly) to verify the smooth flip animation and **Hide Answer** toggle.
+6. Tap **Next Card** while viewing an answer and confirm the next card starts cleanly on the **QUESTION** side without flashing the answer.
+7. Scroll a long question/answer to confirm readability.
+8. On the final card, tap **Finish Study**, confirm the completion screen appears, test **Study Again** (resets to Card 1 question side), and test **Back to Deck**.
+9. Confirm returning to decks and all Day 2 CRUD operations (create/edit/delete deck & card) continue working normally.
+
+## Known Limitations
+
+- Physical Android device verification via Expo Go must be run manually on device.
+- Running `npm test` prints harmless Node.js warnings (`[MODULE_TYPELESS_PACKAGE_JSON]` because `package.json` omits `"type": "module"` for Metro compatibility, and `ExperimentalWarning: SQLite` for `node:sqlite`).
