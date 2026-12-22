@@ -34,6 +34,27 @@ export {
   resetFlashcardPersistenceServices,
   type FlashcardPersistenceServices,
 } from './services/persistence';
+export {
+  useStudySession,
+  type StudyLoadStatus,
+  type UseStudySessionResult,
+} from './hooks/useStudySession';
+export {
+  completeStudySession,
+  createStudySession,
+  getCurrentStudyCard,
+  getStudyProgress,
+  goToNextStudyCard,
+  goToPreviousStudyCard,
+  hideStudyAnswer,
+  restartStudySession,
+  showStudyAnswer,
+  syncStudySessionCards,
+  toggleStudyCardSide,
+  type StudyCardSide,
+  type StudyProgress,
+  type StudySessionState,
+} from './services/studySession';
 export type {
   CreateDeckInput,
   CreateFlashcardInput,
