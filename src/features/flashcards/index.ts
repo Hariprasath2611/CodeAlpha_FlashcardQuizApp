@@ -49,10 +49,34 @@ export {
   type FlashcardPersistenceServices,
 } from './services/persistence';
 export {
+  useQuizSession,
+  type QuizLoadStatus,
+  type UseQuizSessionResult,
+} from './hooks/useQuizSession';
+export {
   useStudySession,
   type StudyLoadStatus,
   type UseStudySessionResult,
 } from './hooks/useStudySession';
+export {
+  QUIZ_DIFFICULTY_FILTERS,
+  QuizGenerationError,
+  evaluateQuizReadiness,
+  filterCardsByDifficulty,
+  fisherYatesShuffle,
+  generateQuizQuestions,
+  getDifficultyCounts,
+  getDifficultyFilterLabel,
+  getUniqueAnswers,
+  isQuizDifficultyFilter,
+  normalizeAnswerKey,
+  normalizeQuizDifficultyFilter,
+  type DifficultyCounts,
+  type GenerateQuizOptions,
+  type QuizReadiness,
+  type QuizReadinessReason,
+  type ShuffleFn,
+} from './services/quizQuestionGenerator';
 export {
   completeStudySession,
   createStudySession,
