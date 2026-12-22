@@ -13,8 +13,8 @@ interface ArchitectureItem {
 
 const ARCHITECTURE_ITEMS: readonly ArchitectureItem[] = [
   {
-    layer: 'UI & Routing',
-    summary: 'Expo Router stack navigation with light and dark theme tokens.',
+    layer: 'Interactive Study Mode',
+    summary: 'Flip cards with Show/Hide Answer, navigate decks, and track session progress.',
   },
   {
     layer: 'Deck & Card CRUD',

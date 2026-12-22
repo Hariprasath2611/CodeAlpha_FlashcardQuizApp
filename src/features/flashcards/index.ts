@@ -16,8 +16,16 @@ export {
   type FlashcardItemCardProps,
 } from './components/FlashcardItemCard';
 export { FlashcardModuleStatus } from './components/FlashcardModuleStatus';
+export {
+  StudyCompletionCard,
+  type StudyCompletionCardProps,
+} from './components/StudyCompletionCard';
 export { StudyControls, type StudyControlsProps } from './components/StudyControls';
 export { StudyFlashcard, type StudyFlashcardProps } from './components/StudyFlashcard';
+export {
+  StudyProgressBar,
+  type StudyProgressBarProps,
+} from './components/StudyProgressBar';
 export {
   DeckValidationError,
   createDeckService,

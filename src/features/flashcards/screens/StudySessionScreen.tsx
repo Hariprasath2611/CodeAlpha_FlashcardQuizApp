@@ -6,8 +6,10 @@ import { Spacing, Typography } from '@/constants';
 import { useTheme } from '@/hooks';
 import { ROUTES, getDeckRoute } from '@/navigation';
 
+import { StudyCompletionCard } from '../components/StudyCompletionCard';
 import { StudyControls } from '../components/StudyControls';
 import { StudyFlashcard } from '../components/StudyFlashcard';
+import { StudyProgressBar } from '../components/StudyProgressBar';
 import { useStudySession } from '../hooks/useStudySession';
 
 export interface StudySessionScreenProps {
@@ -33,6 +35,7 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
     nextCard,
     previousCard,
     completeSession,
+    restart,
     reload,
   } = useStudySession(deckId);
 
@@ -56,7 +59,7 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
       <Stack.Screen options={{ title: deck ? `Study: ${deck.title}` : 'Study' }} />
 
       {isLoading ? (
-        <ScreenContainer contentStyle={styles.centered}>
+        <ScreenContainer contentStyle={styles.loadingCentered}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={[Typography.body, { color: colors.textSecondary }]}>
             Preparing study session...
@@ -100,6 +103,16 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
             onAction={handleBackToDeck}
           />
         </ScreenContainer>
+      ) : session.isComplete ? (
+        <ScreenContainer contentStyle={styles.centered}>
+          {progress ? <StudyProgressBar progress={progress} /> : null}
+          <StudyCompletionCard
+            deckTitle={session.deckTitle}
+            totalCards={session.cards.length}
+            onStudyAgain={restart}
+            onBackToDeck={handleBackToDeck}
+          />
+        </ScreenContainer>
       ) : currentCard ? (
         <ScreenContainer contentStyle={styles.container}>
           <View style={styles.header}>
@@ -107,6 +120,7 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
             <Text style={[Typography.subtitle, { color: colors.text }]} numberOfLines={2}>
               {session.deckTitle}
             </Text>
+            {progress ? <StudyProgressBar progress={progress} /> : null}
           </View>
 
           <StudyFlashcard
@@ -138,10 +152,14 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  centered: {
+  loadingCentered: {
     justifyContent: 'center',
     alignItems: 'center',
     gap: Spacing.md,
+  },
+  centered: {
+    justifyContent: 'center',
+    gap: Spacing.lg,
   },
   container: {
     gap: Spacing.lg,
