@@ -84,6 +84,11 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
               void reload();
             }}
           />
+          <PrimaryButton
+            label="Back to Decks"
+            variant="secondary"
+            onPress={handleBackToDecks}
+          />
         </ScreenContainer>
       ) : loadStatus === 'not_found' || !session ? (
         <ScreenContainer contentStyle={styles.centered}>
@@ -131,6 +136,9 @@ export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
 
           <PrimaryButton
             label={session.side === 'answer' ? 'Hide Answer' : 'Show Answer'}
+            accessibilityLabel={
+              session.side === 'answer' ? 'Hide answer' : 'Show answer'
+            }
             variant={session.side === 'answer' ? 'secondary' : 'primary'}
             onPress={session.side === 'answer' ? hideAnswer : showAnswer}
           />

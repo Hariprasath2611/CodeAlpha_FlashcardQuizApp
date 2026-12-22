@@ -79,12 +79,17 @@ export function StudyFlashcard({ card, side, onFlip }: StudyFlashcardProps) {
       return;
     }
 
-    Animated.timing(flipProgress, {
+    const animation = Animated.timing(flipProgress, {
       toValue: targetValue,
       duration: FLIP_DURATION_MS,
       easing: Easing.inOut(Easing.ease),
       useNativeDriver: true,
-    }).start();
+    });
+    animation.start();
+
+    return () => {
+      animation.stop();
+    };
   }, [card.id, flipProgress, isAnswer, reduceMotion]);
 
   const frontAnimatedStyle = {
@@ -136,8 +141,11 @@ export function StudyFlashcard({ card, side, onFlip }: StudyFlashcardProps) {
       accessibilityRole="button"
       accessibilityLabel={
         isAnswer
-          ? `Answer side: ${card.answer}. Tap to hide answer.`
-          : `Question side: ${card.question}. Tap to show answer.`
+          ? `Answer side: ${card.answer}.`
+          : `Question side: ${card.question}.`
+      }
+      accessibilityHint={
+        isAnswer ? 'Tap to hide answer and return to question.' : 'Tap to reveal the answer.'
       }
       onPress={onFlip}
       style={styles.container}>
@@ -263,6 +271,7 @@ const styles = StyleSheet.create({
     lineHeight: 32,
     fontWeight: '600',
     textAlign: 'center',
+    flexShrink: 1,
   },
   hintBox: {
     borderRadius: Radius.md,

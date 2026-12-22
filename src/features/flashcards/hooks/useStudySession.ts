@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 
 import { useAppDatabase } from '@/hooks';
@@ -51,15 +51,29 @@ export function useStudySession(deckId: string): UseStudySessionResult {
   const [deck, setDeck] = useState<FlashcardDeck | null>(null);
   const [session, setSession] = useState<StudySessionState | null>(null);
   const loadedDeckIdRef = useRef<string | null>(null);
+  const requestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const loadStudyData = useCallback(async () => {
+    const requestId = requestIdRef.current + 1;
+    requestIdRef.current = requestId;
     const normalizedDeckId = deckId.trim();
+
     if (normalizedDeckId.length === 0) {
-      loadedDeckIdRef.current = null;
-      setDeck(null);
-      setSession(null);
-      setLoadErrorMessage(null);
-      setLoadStatus('not_found');
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        loadedDeckIdRef.current = null;
+        setDeck(null);
+        setSession(null);
+        setLoadErrorMessage(null);
+        setLoadStatus('not_found');
+      }
       return;
     }
 
@@ -73,6 +87,10 @@ export function useStudySession(deckId: string): UseStudySessionResult {
       const services = await getFlashcardPersistenceServices();
       const loadedDeck = await services.deckService.getDeckById(normalizedDeckId);
 
+      if (!mountedRef.current || requestId !== requestIdRef.current) {
+        return;
+      }
+
       if (!loadedDeck) {
         loadedDeckIdRef.current = null;
         setDeck(null);
@@ -84,6 +102,10 @@ export function useStudySession(deckId: string): UseStudySessionResult {
       const loadedCards: readonly Flashcard[] =
         await services.flashcardService.getCardsByDeckId(loadedDeck.id);
 
+      if (!mountedRef.current || requestId !== requestIdRef.current) {
+        return;
+      }
+
       setDeck(loadedDeck);
       setSession((currentSession) => {
         if (currentSession && currentSession.deckId === loadedDeck.id) {
@@ -94,8 +116,11 @@ export function useStudySession(deckId: string): UseStudySessionResult {
       loadedDeckIdRef.current = loadedDeck.id;
       setLoadStatus('ready');
     } catch (error: unknown) {
-      setLoadErrorMessage(toUserErrorMessage(error, 'Failed to load study session.'));
-      setLoadStatus('error');
+      if (mountedRef.current && requestId === requestIdRef.current) {
+        loadedDeckIdRef.current = null;
+        setLoadErrorMessage(toUserErrorMessage(error, 'Failed to load study session.'));
+        setLoadStatus('error');
+      }
     }
   }, [deckId]);
 
