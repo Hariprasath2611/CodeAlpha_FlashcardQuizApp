@@ -11,7 +11,7 @@ import {
 } from '@/components';
 import { Spacing, Typography } from '@/constants';
 import { useAppDatabase, useTheme } from '@/hooks';
-import { ROUTES } from '@/navigation';
+import { ROUTES, getStudyDeckRoute } from '@/navigation';
 import type { Flashcard, FlashcardDeck } from '@/types';
 
 import {
@@ -177,6 +177,13 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
     );
   };
 
+  const handleStartStudy = () => {
+    if (!deck || cards.length === 0) {
+      return;
+    }
+    router.push(getStudyDeckRoute(deck.id));
+  };
+
   const handleBackToDecks = () => {
     router.replace(ROUTES.FLASHCARDS);
   };
@@ -222,20 +229,26 @@ export function DeckDetailScreen({ deckId }: DeckDetailScreenProps) {
                 </Text>
               ) : null}
 
-              <View style={styles.headerActions}>
-                <PrimaryButton
-                  label="+ Add Flashcard"
-                  style={styles.primaryAction}
-                  onPress={handleOpenCreateModal}
-                />
+              <View style={styles.headerActionsColumn}>
                 {cards.length > 0 ? (
-                  <PrimaryButton
-                    label="Clear Deck"
-                    variant="secondary"
-                    compact
-                    onPress={handleConfirmDeleteAllCards}
-                  />
+                  <PrimaryButton label="Study Deck" onPress={handleStartStudy} />
                 ) : null}
+                <View style={styles.headerActions}>
+                  <PrimaryButton
+                    label="+ Add Flashcard"
+                    variant={cards.length > 0 ? 'secondary' : 'primary'}
+                    style={styles.primaryAction}
+                    onPress={handleOpenCreateModal}
+                  />
+                  {cards.length > 0 ? (
+                    <PrimaryButton
+                      label="Clear Deck"
+                      variant="secondary"
+                      compact
+                      onPress={handleConfirmDeleteAllCards}
+                    />
+                  ) : null}
+                </View>
               </View>
             </View>
           ) : null}
@@ -300,6 +313,9 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: Spacing.md,
+  },
+  headerActionsColumn: {
+    gap: Spacing.sm,
   },
   headerActions: {
     flexDirection: 'row',

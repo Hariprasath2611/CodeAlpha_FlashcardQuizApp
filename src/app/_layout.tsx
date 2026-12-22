@@ -52,6 +52,12 @@ export default function RootLayout() {
           }}
         />
         <Stack.Screen
+          name="flashcards/study/[deckId]"
+          options={{
+            title: 'Study',
+          }}
+        />
+        <Stack.Screen
           name="+not-found"
           options={{
             title: 'Not Found',

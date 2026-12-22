@@ -8,6 +8,7 @@ import type { FlashcardDeck } from '@/types';
 export interface DeckCardProps {
   readonly deck: FlashcardDeck;
   readonly onOpen: (deck: FlashcardDeck) => void;
+  readonly onStudy: (deck: FlashcardDeck) => void;
   readonly onEdit: (deck: FlashcardDeck) => void;
   readonly onDelete: (deck: FlashcardDeck) => void;
 }
@@ -16,7 +17,7 @@ function formatCardCount(count: number): string {
   return count === 1 ? '1 card' : `${count} cards`;
 }
 
-export function DeckCard({ deck, onOpen, onEdit, onDelete }: DeckCardProps) {
+export function DeckCard({ deck, onOpen, onStudy, onEdit, onDelete }: DeckCardProps) {
   const { colors } = useTheme();
 
   return (
@@ -47,9 +48,18 @@ export function DeckCard({ deck, onOpen, onEdit, onDelete }: DeckCardProps) {
         )}
       </Pressable>
 
+      {deck.cardCount > 0 ? (
+        <PrimaryButton
+          label="Study Deck"
+          compact
+          onPress={() => onStudy(deck)}
+        />
+      ) : null}
+
       <View style={[styles.actions, { borderTopColor: colors.border }]}>
         <PrimaryButton
           label="Open"
+          variant={deck.cardCount > 0 ? 'secondary' : 'primary'}
           compact
           style={styles.actionButton}
           onPress={() => onOpen(deck)}

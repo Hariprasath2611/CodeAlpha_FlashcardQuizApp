@@ -1,5 +1,9 @@
 export { DeckDetailScreen, type DeckDetailScreenProps } from './screens/DeckDetailScreen';
 export { FlashcardsHomeScreen } from './screens/FlashcardsHomeScreen';
+export {
+  StudySessionScreen,
+  type StudySessionScreenProps,
+} from './screens/StudySessionScreen';
 export { DeckCard, type DeckCardProps } from './components/DeckCard';
 export { DeckFormModal, type DeckFormModalProps } from './components/DeckFormModal';
 export {
@@ -12,6 +16,7 @@ export {
   type FlashcardItemCardProps,
 } from './components/FlashcardItemCard';
 export { FlashcardModuleStatus } from './components/FlashcardModuleStatus';
+export { StudyFlashcard, type StudyFlashcardProps } from './components/StudyFlashcard';
 export {
   DeckValidationError,
   createDeckService,

@@ -1,0 +1,123 @@
+import { Stack, useRouter } from 'expo-router';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+
+import { EmptyState, ScreenContainer, StatusBadge } from '@/components';
+import { Spacing, Typography } from '@/constants';
+import { useTheme } from '@/hooks';
+import { ROUTES, getDeckRoute } from '@/navigation';
+
+import { StudyFlashcard } from '../components/StudyFlashcard';
+import { useStudySession } from '../hooks/useStudySession';
+
+export interface StudySessionScreenProps {
+  readonly deckId: string;
+}
+
+export function StudySessionScreen({ deckId }: StudySessionScreenProps) {
+  const router = useRouter();
+  const { colors } = useTheme();
+  const {
+    dbStatus,
+    dbErrorMessage,
+    retryDatabase,
+    loadStatus,
+    loadErrorMessage,
+    deck,
+    session,
+    currentCard,
+    reload,
+  } = useStudySession(deckId);
+
+  const handleBackToDeck = () => {
+    if (deck) {
+      router.replace(getDeckRoute(deck.id));
+    } else {
+      router.replace(ROUTES.FLASHCARDS);
+    }
+  };
+
+  const handleBackToDecks = () => {
+    router.replace(ROUTES.FLASHCARDS);
+  };
+
+  const isLoading =
+    dbStatus === 'initializing' || (dbStatus === 'ready' && loadStatus === 'loading');
+
+  return (
+    <>
+      <Stack.Screen options={{ title: deck ? `Study: ${deck.title}` : 'Study' }} />
+
+      {isLoading ? (
+        <ScreenContainer contentStyle={styles.centered}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={[Typography.body, { color: colors.textSecondary }]}>
+            Preparing study session...
+          </Text>
+        </ScreenContainer>
+      ) : dbStatus === 'error' ? (
+        <ScreenContainer contentStyle={styles.centered}>
+          <EmptyState
+            title="Database unavailable"
+            message={dbErrorMessage ?? 'Unable to open local SQLite storage.'}
+            actionLabel="Retry"
+            onAction={retryDatabase}
+          />
+        </ScreenContainer>
+      ) : loadStatus === 'error' ? (
+        <ScreenContainer contentStyle={styles.centered}>
+          <EmptyState
+            title="Unable to load deck"
+            message={loadErrorMessage ?? 'Something went wrong while loading flashcards.'}
+            actionLabel="Retry"
+            onAction={() => {
+              void reload();
+            }}
+          />
+        </ScreenContainer>
+      ) : loadStatus === 'not_found' || !session ? (
+        <ScreenContainer contentStyle={styles.centered}>
+          <EmptyState
+            title="Deck not found"
+            message="This deck may have been deleted or is no longer available."
+            actionLabel="Back to Decks"
+            onAction={handleBackToDecks}
+          />
+        </ScreenContainer>
+      ) : session.cards.length === 0 ? (
+        <ScreenContainer contentStyle={styles.centered}>
+          <EmptyState
+            title="No flashcards to study"
+            message="Add at least one flashcard to this deck before starting a study session."
+            actionLabel="Back to Deck"
+            onAction={handleBackToDeck}
+          />
+        </ScreenContainer>
+      ) : currentCard ? (
+        <ScreenContainer contentStyle={styles.container}>
+          <View style={styles.header}>
+            <StatusBadge label="Study Mode" />
+            <Text style={[Typography.subtitle, { color: colors.text }]} numberOfLines={2}>
+              {session.deckTitle}
+            </Text>
+          </View>
+
+          <StudyFlashcard card={currentCard} side={session.side} />
+        </ScreenContainer>
+      ) : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  centered: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: Spacing.md,
+  },
+  container: {
+    gap: Spacing.lg,
+  },
+  header: {
+    gap: Spacing.sm,
+  },
+});

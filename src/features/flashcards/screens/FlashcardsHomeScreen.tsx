@@ -11,7 +11,7 @@ import {
 } from '@/components';
 import { Radius, Spacing, Typography } from '@/constants';
 import { useAppDatabase, useTheme } from '@/hooks';
-import { getDeckRoute } from '@/navigation';
+import { getDeckRoute, getStudyDeckRoute } from '@/navigation';
 import type { CreateDeckInput, FlashcardDeck } from '@/types';
 
 import { DeckCard } from '../components/DeckCard';
@@ -106,6 +106,10 @@ export function FlashcardsHomeScreen() {
     router.push(getDeckRoute(deck.id));
   };
 
+  const handleStudyDeck = (deck: FlashcardDeck) => {
+    router.push(getStudyDeckRoute(deck.id));
+  };
+
   const moduleInfo = flashcardService.getModuleInfo();
 
   if (dbState.status === 'initializing') {
@@ -184,6 +188,7 @@ export function FlashcardsHomeScreen() {
               key={deck.id}
               deck={deck}
               onOpen={handleOpenDeck}
+              onStudy={handleStudyDeck}
               onEdit={handleOpenEditModal}
               onDelete={handleConfirmDeleteDeck}
             />
