@@ -34,9 +34,17 @@ export {
   type QuizOptionVisualState,
 } from './components/QuizOptionButton';
 export {
+  QuizProgressBar,
+  type QuizProgressBarProps,
+} from './components/QuizProgressBar';
+export {
   QuizQuestionCard,
   type QuizQuestionCardProps,
 } from './components/QuizQuestionCard';
+export {
+  QuizResultCard,
+  type QuizResultCardProps,
+} from './components/QuizResultCard';
 export {
   StudyCompletionCard,
   type StudyCompletionCardProps,

@@ -11,7 +11,9 @@ import {
   QuizOptionButton,
   type QuizOptionVisualState,
 } from '../components/QuizOptionButton';
+import { QuizProgressBar } from '../components/QuizProgressBar';
 import { QuizQuestionCard } from '../components/QuizQuestionCard';
+import { QuizResultCard } from '../components/QuizResultCard';
 import { useQuizSession } from '../hooks/useQuizSession';
 import { getDifficultyFilterLabel } from '../services/quizQuestionGenerator';
 import type { QuizDifficultyFilter } from '../services/quizSession';
@@ -41,9 +43,11 @@ export function QuizSessionScreen({
     currentQuestion,
     submission,
     progress,
+    score,
     selectOption,
     submitAnswer,
     nextQuestion,
+    restart,
     reload,
   } = useQuizSession(deckId, difficultyFilter);
 
@@ -116,6 +120,16 @@ export function QuizSessionScreen({
             />
           </ScreenContainer>
         )
+      ) : session.isComplete && score ? (
+        <ScreenContainer contentStyle={styles.centered}>
+          <QuizResultCard
+            deckTitle={session.deckTitle}
+            difficultyFilter={session.difficultyFilter}
+            score={score}
+            onRestart={restart}
+            onBackToDeck={handleBackToDeck}
+          />
+        </ScreenContainer>
       ) : currentQuestion ? (
         <ScreenContainer contentStyle={styles.container}>
           <View style={styles.header}>
@@ -125,6 +139,9 @@ export function QuizSessionScreen({
             <Text style={[Typography.subtitle, { color: colors.text }]} numberOfLines={2}>
               {session.deckTitle}
             </Text>
+            {progress && score ? (
+              <QuizProgressBar progress={progress} score={score} />
+            ) : null}
           </View>
 
           <QuizQuestionCard question={currentQuestion} />

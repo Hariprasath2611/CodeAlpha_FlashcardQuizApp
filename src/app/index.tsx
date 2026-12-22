@@ -13,16 +13,16 @@ interface ArchitectureItem {
 
 const ARCHITECTURE_ITEMS: readonly ArchitectureItem[] = [
   {
+    layer: 'Quiz Mode & Scoring',
+    summary: 'Multiple-choice quizzes with difficulty filters, feedback, and final score results.',
+  },
+  {
     layer: 'Interactive Study Mode',
     summary: 'Flip cards with Show/Hide Answer, navigate decks, and track session progress.',
   },
   {
     layer: 'Deck & Card CRUD',
-    summary: 'Create, edit, and delete flashcard decks and study cards with confirmation.',
-  },
-  {
-    layer: 'SQLite Persistence',
-    summary: 'Local Expo SQLite storage with foreign keys, migrations, and repositories.',
+    summary: 'Create, edit, and delete flashcard decks and study cards with SQLite persistence.',
   },
 ];
 
