@@ -5,12 +5,13 @@ A React Native + Expo + TypeScript mobile study app built for the **CodeAlpha Ap
 - **Day 1**: Project initialization, Expo Router navigation, strict TypeScript, feature-based architecture, error boundary, and unit test setup.
 - **Day 2**: Persistent SQLite storage (`expo-sqlite`), deck & flashcard repositories, validated CRUD services, full deck and flashcard CRUD screens, and real SQLite integration tests.
 - **Day 3**: Interactive flashcard study experience with animated card flipping, Show/Hide Answer toggle, Previous/Next navigation with boundary handling, progress tracking, empty/deleted-card safety, and study completion/restart flow.
+- **Day 4**: Multiple-choice Quiz Mode with deck selection, existing difficulty filtering (`All Cards`, `Easy`, `Medium`, `Hard`), safe distractor generation, duplicate submission prevention, answer feedback, live scoring, and final results screen.
 
 ## Tech Stack
 
 - **React Native** `0.88.2`
 - **Expo** `~58.1.4` (Expo Go development environment)
-- **Expo SQLite** `~58.0.19` (`expo-sqlite`)
+- **Expo SQLite** `~58.0.19` (`expo-sqlite`, with Metro `.wasm` and `COOP`/`COEP` config for web)
 - **Expo Router** `~58.1.1` (file-based navigation, typed routes, React Compiler enabled)
 - **TypeScript** `~6.0.3` (`strict`, `noUnusedLocals`, `noUnusedParameters`, `noImplicitReturns`, `noFallthroughCasesInSwitch`)
 - **React** `19.3.0`
@@ -29,35 +30,14 @@ CodeAlpha_FlashcardQuizApp/
 │   │   └── flashcards/
 │   │       ├── index.tsx                   # Decks list route
 │   │       ├── [deckId].tsx                # Deck detail & flashcards route
-│   │       └── study/
-│   │           └── [deckId].tsx            # Interactive study session route (Day 3)
+│   │       ├── study/
+│   │       │   └── [deckId].tsx            # Interactive study session route (Day 3)
+│   │       └── quiz/
+│   │           ├── index.tsx               # Quiz setup route (Day 4)
+│   │           └── [deckId].tsx            # Quiz session & results route (Day 4)
 │   ├── components/                         # Shared reusable UI primitives
-│   │   ├── EmptyState.tsx
-│   │   ├── PrimaryButton.tsx
-│   │   ├── RouteErrorFallback.tsx
-│   │   ├── ScreenContainer.tsx
-│   │   ├── StatusBadge.tsx
-│   │   ├── SurfaceCard.tsx
-│   │   ├── TextField.tsx
-│   │   └── index.ts
 │   ├── constants/
-│   │   ├── app.ts
-│   │   ├── theme.ts
-│   │   └── index.ts
 │   ├── database/                           # SQLite layer (isolated from UI)
-│   │   ├── repositories/
-│   │   │   ├── deckRepository.ts
-│   │   │   ├── flashcardRepository.ts
-│   │   │   ├── sqliteDeckRepository.ts
-│   │   │   ├── sqliteFlashcardRepository.ts
-│   │   │   └── index.ts
-│   │   ├── database.ts                     # Singleton initialization & retry handling
-│   │   ├── errors.ts                       # Typed database/entity errors
-│   │   ├── mappers.ts                      # Row-to-domain mappers & difficulty guard
-│   │   ├── migrations.ts                   # PRAGMA user_version transactional runner
-│   │   ├── schema.ts                       # SQLite table schemas, index, PRAGMAs
-│   │   ├── sqliteClient.ts                 # expo-sqlite adapter
-│   │   └── index.ts
 │   ├── features/
 │   │   └── flashcards/
 │   │       ├── components/
@@ -66,44 +46,39 @@ CodeAlpha_FlashcardQuizApp/
 │   │       │   ├── FlashcardFormModal.tsx
 │   │       │   ├── FlashcardItemCard.tsx
 │   │       │   ├── FlashcardModuleStatus.tsx
+│   │       │   ├── QuizFeedbackCard.tsx
+│   │       │   ├── QuizOptionButton.tsx
+│   │       │   ├── QuizProgressBar.tsx
+│   │       │   ├── QuizQuestionCard.tsx
+│   │       │   ├── QuizResultCard.tsx
 │   │       │   ├── StudyCompletionCard.tsx
 │   │       │   ├── StudyControls.tsx
 │   │       │   ├── StudyFlashcard.tsx
 │   │       │   └── StudyProgressBar.tsx
 │   │       ├── hooks/
+│   │       │   ├── useQuizSession.ts
 │   │       │   └── useStudySession.ts
 │   │       ├── screens/
 │   │       │   ├── DeckDetailScreen.tsx
 │   │       │   ├── FlashcardsHomeScreen.tsx
+│   │       │   ├── QuizSessionScreen.tsx
+│   │       │   ├── QuizSetupScreen.tsx
 │   │       │   └── StudySessionScreen.tsx
 │   │       ├── services/
 │   │       │   ├── deckService.ts
 │   │       │   ├── errorMessages.ts
 │   │       │   ├── flashcardService.ts
 │   │       │   ├── persistence.ts
+│   │       │   ├── quizQuestionGenerator.ts
+│   │       │   ├── quizSession.ts
 │   │       │   └── studySession.ts
 │   │       ├── types.ts
 │   │       └── index.ts
 │   ├── hooks/
-│   │   ├── useAppDatabase.ts
-│   │   ├── useColorScheme.ts
-│   │   ├── useColorScheme.web.ts
-│   │   ├── useTheme.ts
-│   │   └── index.ts
 │   ├── navigation/
-│   │   ├── routes.ts
-│   │   └── index.ts
 │   ├── services/
-│   │   └── storage/
 │   ├── types/
-│   │   ├── database.ts
-│   │   ├── flashcard.ts
-│   │   └── index.ts
 │   └── utils/
-│       ├── date.ts
-│       ├── id.ts
-│       ├── validation.ts
-│       └── index.ts
 ├── tests/
 │   ├── helpers/
 │   │   └── nodeSqliteClient.mjs
@@ -111,11 +86,13 @@ CodeAlpha_FlashcardQuizApp/
 │   ├── flashcardService.test.mjs
 │   ├── mappers.test.mjs
 │   ├── migrations.test.mjs
+│   ├── quizSession.test.mjs
 │   ├── register-ts.mjs
 │   ├── sqlitePersistence.test.mjs
 │   ├── studySession.test.mjs
 │   └── README.md
 ├── app.json
+├── metro.config.js
 ├── package.json
 ├── tsconfig.json
 └── README.md
@@ -124,35 +101,31 @@ CodeAlpha_FlashcardQuizApp/
 ## Architecture & Data Flow
 
 - **Database layer (`src/database/`)**: `expo-sqlite` adapted behind `DatabaseClient` with singleton initialization, `PRAGMA foreign_keys = ON`, transactional `PRAGMA user_version` migrations, parameterized repositories (`sqliteDeckRepository`, `sqliteFlashcardRepository`), and typed errors.
-- **Service layer (`src/features/flashcards/services/`)**:
-  - `deckService.ts` and `flashcardService.ts` validate inputs and delegate to SQLite repositories via `persistence.ts`.
-  - `studySession.ts` provides a pure, immutable study-session state machine (question/answer side, boundary-clamped index navigation, side reset on card change, progress percentage, empty/deleted-card reconciliation, completion, and restart) decoupled from React Native and SQLite.
-- **Hook layer (`src/features/flashcards/hooks/useStudySession.ts`)**: Loads deck and flashcards from SQLite via `getFlashcardPersistenceServices()`, reconciles updates safely on screen focus, and exposes clean UI state and actions.
-- **UI layer**: Zero raw SQL inside routes, screens, or components.
+- **Pure logic modules (`src/features/flashcards/services/`)**:
+  - `studySession.ts` — pure immutable study-session state machine (Day 3).
+  - `quizQuestionGenerator.ts` — pure difficulty counter/filter, readiness evaluator, and distractor generator using only real deck answers (prioritizing same-difficulty distractors, never inventing fake options).
+  - `quizSession.ts` — pure immutable quiz state machine & scoring engine keyed by `cardId` in `submissions`, making duplicate submissions and double-counted scores impossible.
+- **Hooks (`src/features/flashcards/hooks/`)**: `useStudySession` and `useQuizSession` load decks and cards exclusively through `getFlashcardPersistenceServices()`. Zero raw SQL or `expo-sqlite` imports appear inside UI routes, screens, or components.
 
-## Features Implemented
+## Day 4 — Quiz Mode, Difficulty Filter & Scoring
 
-### Day 2 — Deck & Flashcard CRUD
-- Create, edit, list (with live card counts), and delete decks with cascade confirmation.
-- Create, edit, list, delete individual flashcards, and clear all cards in a deck.
-- Difficulty badges (`Easy`, `Medium`, `Hard`) and optional hints.
-- Full loading, empty, missing-record, and error retry states.
-
-### Day 3 — Interactive Flashcard Study Experience
-- Launch study mode from either the deck list (**Study Deck**) or deck detail screen (**Study Deck**) when a deck has cards.
-- **StudyFlashcard**: Displays question on front (with optional hint) and answer on reverse, supports smooth 3D card flip using React Native `Animated` (`useNativeDriver: true`, respects OS reduce-motion preference), scrollable content for long questions/answers, and instant side reset when switching cards so the next answer never flashes.
-- **Show Answer / Hide Answer** explicit button synced with tap-to-flip.
-- **StudyControls**: **Previous Card** (disabled on first card), **Next Card**, and **Finish Study** on the final card with strict boundary clamping.
-- **StudyProgressBar**: Displays `Card X of Y`, percentage, and accessible horizontal progress bar.
-- **StudyCompletionCard**: Clean completion state with **Study Again** and **Back to Deck** actions.
-- Safe handling for empty decks, deleted/unavailable cards, loading, and database errors.
-- **Out of scope (Day 4+)**: Quiz scoring, right/wrong grading, quiz statistics, and additional quiz modes.
+- **Deck selection & difficulty filtering** (`QuizSetupScreen`): Choose any deck, filter by **All Cards**, **Easy**, **Medium**, or **Hard** (showing exact counts and disabling empty filters). No fake categories were introduced.
+- **Start Quiz entry points**: Available from the decks list (**Start Quiz**), each deck card (**Start Quiz**), and deck detail screen (**Start Quiz**).
+- **Multiple-choice quiz** (`QuizSessionScreen`):
+  - One question at a time with 2–4 real unique answer options (`A`–`D`).
+  - Single selection locked once **Submit Answer** is pressed.
+  - Immediate **Correct / Incorrect** feedback revealing the correct answer (`QuizFeedbackCard`).
+  - **Next Question** navigation (**View Results** on final question).
+  - Safe handling for empty decks, empty difficulty filters, and decks with fewer than 2 unique answers.
+- **Live scoring & final results** (`QuizProgressBar`, `QuizResultCard`):
+  - Tracks total questions, answered count, correct answers, incorrect answers, final score, and percentage.
+  - Supports **Restart Quiz** (fresh shuffle, reset score) and **Return to Deck**.
 
 ## Commands
 
 ```bash
 npm install
-npx expo start                       # Start Metro bundler for Expo Go
+npx expo start --clear               # Start Metro bundler for Expo Go / Web
 npm run android                      # Launch on connected Android device/emulator
 npm run typecheck                    # Run tsc --noEmit
 npm test                             # Run all unit & SQLite integration tests
@@ -160,17 +133,17 @@ npx expo install --check             # Verify Expo SDK dependency compatibility
 npx expo export --platform android   # Verify Android Hermes bundle export
 ```
 
-## Day 3 Testing Checklist (Physical Android / Expo Go)
+## Day 4 Testing Checklist (Physical Android / Expo Go)
 
-1. Ensure **Expo Go** supports **Expo SDK 58**.
-2. Run `npx expo start` and scan the QR code on your Android phone.
-3. Open a deck containing 2+ flashcards (include one long question or answer and one card with a hint) and tap **Study Deck**.
-4. Confirm Card 1 starts on the **QUESTION** side, displays `Card 1 of N`, and **Previous Card** is disabled.
-5. Tap **Show Answer** (and try tapping the card directly) to verify the smooth flip animation and **Hide Answer** toggle.
-6. Tap **Next Card** while viewing an answer and confirm the next card starts cleanly on the **QUESTION** side without flashing the answer.
-7. Scroll a long question/answer to confirm readability.
-8. On the final card, tap **Finish Study**, confirm the completion screen appears, test **Study Again** (resets to Card 1 question side), and test **Back to Deck**.
-9. Confirm returning to decks and all Day 2 CRUD operations (create/edit/delete deck & card) continue working normally.
+1. Ensure **Expo Go** supports **Expo SDK 58** and run `npx expo start --clear`.
+2. Open **Manage Flashcard Decks** and tap **Start Quiz** (top button or on a deck with 2+ distinct answers).
+3. Test selecting different decks and difficulty filters (`All Cards`, `Easy`, `Medium`, `Hard`).
+4. Confirm a deck with fewer than 2 unique answers displays a helpful message instead of crashing or showing fake options.
+5. During a quiz, select an option, switch selection before submitting, then tap **Submit Answer**.
+6. Verify options lock after submission, **Correct/Incorrect** feedback displays the right answer, and tapping **Submit Answer** again does not double-count.
+7. Proceed through **Next Question** → **View Results** and verify total questions, correct, incorrect, score, and percentage.
+8. Test **Restart Quiz** (resets score and question index) and **Return to Deck**.
+9. Confirm Day 2 CRUD and Day 3 Study Mode remain intact.
 
 ## Known Limitations
 
