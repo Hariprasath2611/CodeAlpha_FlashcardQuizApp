@@ -69,6 +69,26 @@ export {
   type StudyProgress,
   type StudySessionState,
 } from './services/studySession';
+export {
+  MAX_QUIZ_OPTIONS,
+  MIN_QUIZ_UNIQUE_ANSWERS,
+  calculateQuizScore,
+  createQuizSession,
+  getCurrentQuizQuestion,
+  getQuizProgress,
+  getQuizSubmissionForCurrentQuestion,
+  goToNextQuizQuestion,
+  restartQuizSession,
+  selectQuizOption,
+  submitQuizAnswer,
+  type QuizAnswerRecord,
+  type QuizDifficultyFilter,
+  type QuizOption,
+  type QuizProgress,
+  type QuizQuestion,
+  type QuizScoreSummary,
+  type QuizSessionState,
+} from './services/quizSession';
 export type {
   CreateDeckInput,
   CreateFlashcardInput,
